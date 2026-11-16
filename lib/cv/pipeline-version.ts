@@ -19,3 +19,5 @@ export const MEDIAPIPE_ASSETS = {
   wasmBasePath: "/mediapipe/wasm",
   modelPath: "/models/hand_landmarker.task",
 } as const;
+
+export const ANALYSIS_FPS = 12;
