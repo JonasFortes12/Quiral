@@ -2,8 +2,16 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { analyzeVideo, type VideoAnalysisResult } from "@/lib/cv/analyze-video";
-import { ANALYSIS_FPS, PIPELINE_VERSION } from "@/lib/cv/pipeline-version";
 import { loadVideoFile, type LoadedVideo } from "@/lib/cv/video-frames";
+import { assignHands } from "@/lib/cv/assign-hands";
+
+import { extractSeries, movingMedian, summarize, thumbIndexDistance } from "@/lib/cv/metrics";
+import {
+  ANALYSIS_FPS,
+  PIPELINE_VERSION,
+  SMOOTHING_HALF_WINDOW_MS,
+} from "@/lib/cv/pipeline-version";
+import type { Hand } from "@/lib/cv/types";
 
 type State =
   | { kind: "idle" }
@@ -137,6 +145,16 @@ function Summary({ result }: { result: VideoAnalysisResult }) {
     inferenceSum += frame.inferenceMs;
   }
   const pct = (n: number) => (total ? `${((100 * n) / total).toFixed(0)}%` : "–");
+  const assigned = assignHands(result.frames, { dominantHand: "right", mirrored: false });
+
+  const thumbIndex = (hand: Hand) => {
+    const raw = extractSeries(assigned.frames, hand, thumbIndexDistance);
+    const value = summarize(movingMedian(raw, SMOOTHING_HALF_WINDOW_MS));
+    return { value, n: raw.length };
+  };
+  const dominantTI = thumbIndex("dominant");
+  const nonDominantTI = thumbIndex("non_dominant");
+  const fmt = (v: number | null) => (v === null ? "–" : v.toFixed(2));
 
   return (
     <div className="space-y-1">
@@ -153,6 +171,14 @@ function Summary({ result }: { result: VideoAnalysisResult }) {
       </p>
       <p>
         Rótulos MediaPipe: Left {left} · Right {right}
+      </p>
+      <p>
+        Conflitos de rótulo: {assigned.stats.conflicts} (por posição:{" "}
+        {assigned.stats.resolvedByTracking} · por score: {assigned.stats.resolvedByScore})
+      </p>
+      <p>
+        Distância polegar–indicador (mediana): dominante {fmt(dominantTI.value)} ({dominantTI.n}{" "}
+        amostras) · não dominante {fmt(nonDominantTI.value)} ({nonDominantTI.n} amostras)
       </p>
       <ol className="max-h-64 overflow-y-auto border p-2">
         {result.frames.map((f) => (

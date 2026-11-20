@@ -21,3 +21,5 @@ export const MEDIAPIPE_ASSETS = {
 } as const;
 
 export const ANALYSIS_FPS = 12;
+
+export const SMOOTHING_HALF_WINDOW_MS = 200;
