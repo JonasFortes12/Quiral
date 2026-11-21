@@ -3,7 +3,7 @@
  * change to the model, the MediaPipe runtime, metrics, smoothing, events or thresholds,
  * then recompute the preceptor reference.
  */
-export const PIPELINE_VERSION = "poc-0.1.0";
+export const PIPELINE_VERSION = "poc-0.2.0";
 
 // Must match the exact version pinned in package.json.
 export const MEDIAPIPE_TASKS_VISION_VERSION = "1.2.3";

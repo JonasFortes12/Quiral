@@ -83,6 +83,19 @@ export function sideToHand(side: BodySide, dominantHand: BodySide): Hand {
   return side === dominantHand ? "dominant" : "non_dominant";
 }
 
+/**
+ * Side a domain hand *looks like* in the analyzed image: its body side, inverted when the
+ * image is mirrored. Constant for a whole recording. Used by geometry that depends on
+ * chirality (palm normal in `orientation.ts`).
+ */
+export function imageChirality(
+  hand: Hand,
+  { dominantHand, mirrored }: AssignHandsOptions,
+): BodySide {
+  const bodySide = hand === "dominant" ? dominantHand : opposite(dominantHand);
+  return mirrored ? opposite(bodySide) : bodySide;
+}
+
 function resolveSides(
   rawHands: readonly RawHand[],
   mirrored: boolean,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignHands, type RawFrame } from "./assign-hands";
+import { assignHands, imageChirality, type RawFrame } from "./assign-hands";
 import type { MediaPipeHandedness, RawHand } from "./worker-protocol";
 
 /** Synthetic hand: all 21 points at the wrist position is enough for side assignment. */
@@ -105,5 +105,18 @@ describe("assignHands", () => {
     const snapshot = structuredClone(input);
     assignHands(input, rightHanded);
     expect(input).toEqual(snapshot);
+  });
+});
+
+describe("imageChirality", () => {
+  it("is the body side of the hand when the image is not mirrored", () => {
+    expect(imageChirality("dominant", rightHanded)).toBe("right");
+    expect(imageChirality("non_dominant", rightHanded)).toBe("left");
+    expect(imageChirality("dominant", { dominantHand: "left", mirrored: false })).toBe("left");
+  });
+
+  it("flips when the image is mirrored", () => {
+    expect(imageChirality("dominant", { dominantHand: "right", mirrored: true })).toBe("left");
+    expect(imageChirality("non_dominant", { dominantHand: "right", mirrored: true })).toBe("right");
   });
 });

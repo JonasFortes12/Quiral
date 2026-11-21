@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { analyzeVideo, type VideoAnalysisResult } from "@/lib/cv/analyze-video";
 import { loadVideoFile, type LoadedVideo } from "@/lib/cv/video-frames";
-import { assignHands } from "@/lib/cv/assign-hands";
+import { assignHands, imageChirality } from "@/lib/cv/assign-hands";
+import { handOrientation } from "@/lib/cv/orientation";
+import type { Point3D } from "@/lib/cv/worker-protocol";
 
 import { extractSeries, movingMedian, summarize, thumbIndexDistance } from "@/lib/cv/metrics";
 import {
@@ -145,16 +147,23 @@ function Summary({ result }: { result: VideoAnalysisResult }) {
     inferenceSum += frame.inferenceMs;
   }
   const pct = (n: number) => (total ? `${((100 * n) / total).toFixed(0)}%` : "–");
-  const assigned = assignHands(result.frames, { dominantHand: "right", mirrored: false });
+  // Hard-coded until task 4 adds inputs for these.
+  const options = { dominantHand: "right", mirrored: false } as const;
+  const assigned = assignHands(result.frames, options);
 
-  const thumbIndex = (hand: Hand) => {
-    const raw = extractSeries(assigned.frames, hand, thumbIndexDistance);
+  const summary = (hand: Hand, compute: (world: readonly Point3D[]) => number | null) => {
+    const raw = extractSeries(assigned.frames, hand, compute);
     const value = summarize(movingMedian(raw, SMOOTHING_HALF_WINDOW_MS));
     return { value, n: raw.length };
   };
-  const dominantTI = thumbIndex("dominant");
-  const nonDominantTI = thumbIndex("non_dominant");
+  const dominantTI = summary("dominant", thumbIndexDistance);
+  const nonDominantTI = summary("non_dominant", thumbIndexDistance);
+  const orientation = (hand: Hand) =>
+    summary(hand, (world) => handOrientation(world, imageChirality(hand, options)));
+  const dominantOr = orientation("dominant");
+  const nonDominantOr = orientation("non_dominant");
   const fmt = (v: number | null) => (v === null ? "–" : v.toFixed(2));
+  const fmtDeg = (v: number | null) => (v === null ? "–" : `${v.toFixed(0)}°`);
 
   return (
     <div className="space-y-1">
@@ -179,6 +188,11 @@ function Summary({ result }: { result: VideoAnalysisResult }) {
       <p>
         Distância polegar–indicador (mediana): dominante {fmt(dominantTI.value)} ({dominantTI.n}{" "}
         amostras) · não dominante {fmt(nonDominantTI.value)} ({nonDominantTI.n} amostras)
+      </p>
+      <p>
+        Orientação da mão (mediana; 0° palma para baixo, 180° palma para cima): dominante{" "}
+        {fmtDeg(dominantOr.value)} ({dominantOr.n} amostras) · não dominante{" "}
+        {fmtDeg(nonDominantOr.value)} ({nonDominantOr.n} amostras)
       </p>
       <ol className="max-h-64 overflow-y-auto border p-2">
         {result.frames.map((f) => (

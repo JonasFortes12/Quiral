@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Quiral
 
-## Getting Started
+Phone-first web app (PWA) where medical students record themselves practicing basic
+surgical techniques on a simulator and get an automatic, explainable, formative assessment
+of hand technique, computed on the device with MediaPipe Hand Landmarker. The student's
+video never leaves the phone.
 
-First, run the development server:
+Project context, architecture and rules: `CLAUDE.md`, `REQUIREMENTS.md`, `AGENTS.md`.
+
+## Requirements
+
+- Node 24 (`.nvmrc`)
+
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install            # also copies the MediaPipe WASM to public/mediapipe/wasm (postinstall)
+npm run dev            # dev test page: /dev/mediapipe
+npm test               # Vitest (pure CV functions)
+npm run typecheck      # next typegen && tsc --noEmit
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Required | Purpose |
+|---|---|---|
+| `ALLOWED_DEV_ORIGINS` | no | Dev only. Comma-separated LAN hosts allowed to load the dev server, e.g. `192.168.0.107`, for testing on a phone. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Put them in `.env.local` (never committed).

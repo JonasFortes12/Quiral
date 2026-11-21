@@ -12,7 +12,8 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  allowedDevOrigins: ["192.168.0.107"],
+  // Dev only: comma-separated LAN hosts allowed to load the dev server (phone testing).
+  allowedDevOrigins: process.env.ALLOWED_DEV_ORIGINS?.split(",").filter(Boolean) ?? [],
 };
 
 export default nextConfig;

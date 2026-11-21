@@ -1,4 +1,4 @@
-import { HandWorkerClient, type FrameResult } from "./hand-worker-client";
+import { HandWorkerClient, type WorkerFrameResult } from "./hand-worker-client";
 import { sampleTimes } from "./sampling";
 import { grabFrameAt } from "./video-frames";
 import type { WorkerEnv } from "./worker-protocol";
@@ -6,7 +6,7 @@ import type { WorkerEnv } from "./worker-protocol";
 export type AnalysisProgress = { done: number; total: number };
 
 export type VideoAnalysisResult = {
-  frames: FrameResult[];
+  frames: WorkerFrameResult[];
   fps: number;
   loadMs: number; // worker + WASM + model
   analysisMs: number; // frame loop only
@@ -34,7 +34,7 @@ export async function analyzeVideo(opts: AnalyzeOptions): Promise<VideoAnalysisR
     signal.throwIfAborted();
     const ready = await client.init();
     const samples = sampleTimes(durationS, fps);
-    const frames: FrameResult[] = [];
+    const frames: WorkerFrameResult[] = [];
     onProgress({ done: 0, total: samples.length });
 
     const startedAt = performance.now();

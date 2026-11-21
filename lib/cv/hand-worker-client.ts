@@ -2,7 +2,7 @@ import { createHandWorker } from "./create-hand-worker";
 import { MEDIAPIPE_ASSETS } from "./pipeline-version";
 import type { WorkerEnv, WorkerRequest, WorkerResponse } from "./worker-protocol";
 
-export type FrameResult = Extract<WorkerResponse, { type: "frameResult" }>;
+export type WorkerFrameResult = Extract<WorkerResponse, { type: "frameResult" }>;
 export type ReadyInfo = { loadMs: number; env: WorkerEnv };
 
 type Pending =
@@ -10,7 +10,7 @@ type Pending =
   | {
       kind: "frame";
       frameIndex: number;
-      resolve: (result: FrameResult) => void;
+      resolve: (result: WorkerFrameResult) => void;
       reject: (err: Error) => void;
     };
 
@@ -44,7 +44,7 @@ export class HandWorkerClient {
     });
   }
 
-  detect(frameIndex: number, timestampMs: number, bitmap: ImageBitmap): Promise<FrameResult> {
+  detect(frameIndex: number, timestampMs: number, bitmap: ImageBitmap): Promise<WorkerFrameResult> {
     try {
       this.assertIdle();
     } catch (err) {
