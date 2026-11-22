@@ -10,7 +10,7 @@ taken after they were written. If this file and those two disagree, **stop and a
 do not pick one silently. When a decision changes either spec, propose the exact text to
 update.
 
-Last updated: 2026-11-21 (`main` at `640b0b4` + M1 tasks 0–3, uncommitted at time of writing).
+Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–4, uncommitted at time of writing).
 
 ---
 
@@ -88,7 +88,7 @@ never leaves the phone).
 | 2026-11-21 | Quality gate applies **per hand**: not evaluable if either hand is detected in < 70% of frames; `detectedRatio` = worse hand. Version → `poc-0.3.0`. | Every criterion is per hand; a one-hand video has no data for half the criteria. |
 | 2026-11-21 | Issue codes `hand_not_found`, `hand_left_frame` (gap next to a hand touching the image edge, margin 0.05), `hand_lost` (other gaps). Lighting and occlusion are **not distinguished**: both map to `hand_lost`, whose tip mentions both. | Landmarks alone cannot tell low light from occlusion; brightness would need pixel analysis in capture. |
 
-## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–3)
+## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–4)
 
 ```
 lib/cv/
@@ -113,16 +113,22 @@ lib/cv/
                          degrees 0–180; axis sign confirmed on device (task 2)   (7 tests)
   quality.ts             assessQuality(assigned, { fps, durationMs }) → per-hand ratios,
                          issues (main cause first), evaluable                   (9 tests)
+  compute-analysis.ts    computeAnalysis(rawFrames, { dominantHand, mirrored, fps,
+                         durationMs }) → pipelineVersion, quality, summaries, smoothed
+                         series per "metric:hand". Same function for students and
+                         preceptors (FR-70)                                     (4 tests)
+  types.ts               + MetricKey, MetricHandKey
 lib/strings.ts           all pt-BR UI strings (NFR-12), incl. quality retake tips
 app/page.tsx                 minimal pt-BR home
 app/dev/mediapipe/page.tsx   dev-only test page: upload video → analyze → diagnostics,
-                             thumb–index and orientation medians per hand
+                             dominant-hand / mirrored inputs, quality, medians per hand
+                             (all from computeAnalysis)
 scripts/copy-mediapipe-wasm.mjs   postinstall copy of WASM to public/mediapipe/wasm
 ```
 
 ### Verified results
 
-- `npm test`: 42 passing. `npm run typecheck`, `npm run lint`, `npm run build`: clean.
+- `npm test`: 46 passing. `npm run typecheck`, `npm run lint`, `npm run build`: clean.
 - Android Chrome (real phone): model load ≈5.1 s cold, ≈0.6–0.8 s cached.
 - 16 s video (192 frames @ 12 fps): ≈281 ms/frame = **146 ms inference + 133 ms capture
   (seek + bitmap) + ~2 ms messaging**. Projection for a 20 s video ≈ 67 s in dev mode
@@ -213,7 +219,7 @@ handheld). Recorded in `CLAUDE.md`. Stand vs handheld still open.
   part of the pipeline). Issue codes map to pt-BR retake tips (framing, lighting,
   occlusion) in the UI strings module.
 
-**4. Single pipeline function** — e.g. `lib/cv/compute-analysis.ts` + tests.
+**4. Single pipeline function** — ✅ done 2026-11-22 — e.g. `lib/cv/compute-analysis.ts` + tests.
 - `computeAnalysis(rawFrames, { dominantHand, mirrored, fps }) → { pipelineVersion,
   quality, summaries: Record<"metric:hand", number | null>, series (reduced) }`.
 - Move the assignment/metric code out of the dev page `<Summary>` into this function.

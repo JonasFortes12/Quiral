@@ -3,19 +3,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { analyzeVideo, type VideoAnalysisResult } from "@/lib/cv/analyze-video";
 import { loadVideoFile, type LoadedVideo } from "@/lib/cv/video-frames";
-import { assignHands, imageChirality } from "@/lib/cv/assign-hands";
-import { handOrientation } from "@/lib/cv/orientation";
-import { assessQuality } from "@/lib/cv/quality";
+import { computeAnalysis } from "@/lib/cv/compute-analysis";
 import { strings } from "@/lib/strings";
-import type { Point3D } from "@/lib/cv/worker-protocol";
-
-import { extractSeries, movingMedian, summarize, thumbIndexDistance } from "@/lib/cv/metrics";
-import {
-  ANALYSIS_FPS,
-  PIPELINE_VERSION,
-  SMOOTHING_HALF_WINDOW_MS,
-} from "@/lib/cv/pipeline-version";
-import type { Hand } from "@/lib/cv/types";
+import { ANALYSIS_FPS, PIPELINE_VERSION } from "@/lib/cv/pipeline-version";
+import type { BodySide, Hand } from "@/lib/cv/types";
 
 type State =
   | { kind: "idle" }
@@ -27,6 +18,8 @@ type State =
 
 export default function MediaPipeVideoTestPage() {
   const [state, setState] = useState<State>({ kind: "idle" });
+  const [dominantHand, setDominantHand] = useState<BodySide>("right");
+  const [mirrored, setMirrored] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const loadedRef = useRef<LoadedVideo | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -93,6 +86,24 @@ export default function MediaPipeVideoTestPage() {
 
       <input type="file" accept="video/*" onChange={handleFile} disabled={running} />
 
+      <div className="flex gap-4">
+        <label>
+          Mão dominante{" "}
+          <select
+            className="border"
+            value={dominantHand}
+            onChange={(e) => setDominantHand(e.target.value as BodySide)}
+          >
+            <option value="right">direita</option>
+            <option value="left">esquerda</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" checked={mirrored} onChange={(e) => setMirrored(e.target.checked)} />{" "}
+          Vídeo espelhado
+        </label>
+      </div>
+
       {/* Must stay in the DOM: some browsers do not decode frames of detached videos. */}
       <video ref={videoRef} className="max-h-64 w-full bg-black" muted playsInline />
 
@@ -127,12 +138,29 @@ export default function MediaPipeVideoTestPage() {
       )}
       {state.kind === "cancelled" && <p>⏹️ Análise cancelada.</p>}
       {state.kind === "error" && <p className="break-all">❌ Erro: {state.message}</p>}
-      {state.kind === "done" && <Summary result={state.result} durationS={state.video.durationS} />}
+      {state.kind === "done" && (
+        <Summary
+          result={state.result}
+          durationS={state.video.durationS}
+          dominantHand={dominantHand}
+          mirrored={mirrored}
+        />
+      )}
     </main>
   );
 }
 
-function Summary({ result, durationS }: { result: VideoAnalysisResult; durationS: number }) {
+function Summary({
+  result,
+  durationS,
+  dominantHand,
+  mirrored,
+}: {
+  result: VideoAnalysisResult;
+  durationS: number;
+  dominantHand: BodySide;
+  mirrored: boolean;
+}) {
   const total = result.frames.length;
   let anyHand = 0;
   let twoHands = 0;
@@ -149,24 +177,22 @@ function Summary({ result, durationS }: { result: VideoAnalysisResult; durationS
     inferenceSum += frame.inferenceMs;
   }
   const pct = (n: number) => (total ? `${((100 * n) / total).toFixed(0)}%` : "–");
-  // Hard-coded until task 4 adds inputs for these.
-  const options = { dominantHand: "right", mirrored: false } as const;
-  const assigned = assignHands(result.frames, options);
-  const quality = assessQuality(assigned, { fps: ANALYSIS_FPS, durationMs: durationS * 1000 });
-
-  const summary = (hand: Hand, compute: (world: readonly Point3D[]) => number | null) => {
-    const raw = extractSeries(assigned.frames, hand, compute);
-    const value = summarize(movingMedian(raw, SMOOTHING_HALF_WINDOW_MS));
-    return { value, n: raw.length };
+  // Pure and cheap: re-runs when the dominant hand or mirroring changes, no re-analysis.
+  const analysis = computeAnalysis(result.frames, {
+    dominantHand,
+    mirrored,
+    fps: result.fps,
+    durationMs: durationS * 1000,
+  });
+  const { quality } = analysis;
+  const thumbIndex = (hand: Hand) => {
+    const v = analysis.summaries[`thumb_index_dist:${hand}`];
+    return `${v === null ? "–" : v.toFixed(2)} (${analysis.series[`thumb_index_dist:${hand}`].length} amostras)`;
   };
-  const dominantTI = summary("dominant", thumbIndexDistance);
-  const nonDominantTI = summary("non_dominant", thumbIndexDistance);
-  const orientation = (hand: Hand) =>
-    summary(hand, (world) => handOrientation(world, imageChirality(hand, options)));
-  const dominantOr = orientation("dominant");
-  const nonDominantOr = orientation("non_dominant");
-  const fmt = (v: number | null) => (v === null ? "–" : v.toFixed(2));
-  const fmtDeg = (v: number | null) => (v === null ? "–" : `${v.toFixed(0)}°`);
+  const orientation = (hand: Hand) => {
+    const v = analysis.summaries[`hand_orientation:${hand}`];
+    return `${v === null ? "–" : `${v.toFixed(0)}°`} (${analysis.series[`hand_orientation:${hand}`].length} amostras)`;
+  };
 
   return (
     <div className="space-y-1">
@@ -184,10 +210,7 @@ function Summary({ result, durationS }: { result: VideoAnalysisResult; durationS
       <p>
         Rótulos MediaPipe: Left {left} · Right {right}
       </p>
-      <p>
-        Conflitos de rótulo: {assigned.stats.conflicts} (por posição:{" "}
-        {assigned.stats.resolvedByTracking} · por score: {assigned.stats.resolvedByScore})
-      </p>
+      <p>Conflitos de rótulo: {quality.labelConflicts}</p>
       <p>
         Qualidade: {quality.evaluable ? "✅ avaliável" : "⚠️ não avaliável"} · detecção dominante{" "}
         {pct(quality.handDetectedRatio.dominant * total)} · não dominante{" "}
@@ -206,13 +229,12 @@ function Summary({ result, durationS }: { result: VideoAnalysisResult; durationS
         </div>
       )}
       <p>
-        Distância polegar–indicador (mediana): dominante {fmt(dominantTI.value)} ({dominantTI.n}{" "}
-        amostras) · não dominante {fmt(nonDominantTI.value)} ({nonDominantTI.n} amostras)
+        Distância polegar–indicador (mediana): dominante {thumbIndex("dominant")} · não dominante{" "}
+        {thumbIndex("non_dominant")}
       </p>
       <p>
         Orientação da mão (mediana; 0° palma para baixo, 180° palma para cima): dominante{" "}
-        {fmtDeg(dominantOr.value)} ({dominantOr.n} amostras) · não dominante{" "}
-        {fmtDeg(nonDominantOr.value)} ({nonDominantOr.n} amostras)
+        {orientation("dominant")} · não dominante {orientation("non_dominant")}
       </p>
       <ol className="max-h-64 overflow-y-auto border p-2">
         {result.frames.map((f) => (
