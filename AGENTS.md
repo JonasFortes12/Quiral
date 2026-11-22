@@ -10,7 +10,7 @@ taken after they were written. If this file and those two disagree, **stop and a
 do not pick one silently. When a decision changes either spec, propose the exact text to
 update.
 
-Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–6, uncommitted at time of writing).
+Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–7, uncommitted at time of writing).
 
 ---
 
@@ -95,11 +95,14 @@ never leaves the phone).
 | 2026-11-22 | Domain restriction = **Before User Created** Postgres hook reading `allowed_email_domains` (exact domain match, admin-editable, readable by anon for the login hint). Initial list: `alu.ufc.br` only (preceptors on `ufc.br` must be added by an admin). Hook error message is a code (`email_domain_not_allowed`) mapped to pt-BR in the UI. | FR-01 server-side enforcement; configurable list. |
 | 2026-11-22 | `profiles.role` protected by **column privileges** (users may update only `dominant_hand`), plus RLS own-row policies. Profiles created by an `auth.users` trigger. Role changes via SQL by an admin in M1. | Simple and testable; no trigger logic for role checks. |
 | 2026-11-22 | RLS proven with **pgTAP** tests in `supabase/tests/` (`npx supabase test db`). | DoD 7: tests prove RLS. |
+| 2026-11-22 | Students **cannot insert** `analyses`/`analysis_results`: only read and delete their own (delete cascades). `submit_analysis` (task 8) will write them. **Nobody** (not even admins) writes `reference_values` directly: only `recompute_reference`. | A student must not be able to write their own classification; one place for each rule. |
+| 2026-11-22 | `expert_recordings` accepts only `quality.evaluable = true` (check constraint); preceptors (and admins) insert/read/delete their own, admins read all. | Bad captures must never enter the reference. |
+| 2026-11-22 | Criteria texts live **in the migration** (required app data, reaches the cloud with `db push`), flagged `texts_reviewed = false` until preceptors review them. | FR-13 single source; seed.sql runs only locally. |
 | 2026-11-22 | Local stack runs only db, auth, rest, kong, Mailpit, Studio (+pg_meta). `realtime`, `storage`, `edge_runtime`, `analytics` disabled in `supabase/config.toml` (≈ 960 MB less). Re-enable `storage` with preceptor video upload, `realtime` in Phase 3. Cloud project unaffected. | Not used in M1; lighter dev machine. |
 | 2026-11-22 | CLI 3.x: `db push` and `gen types` target the **local** DB by default; cloud needs `--remote`. | Verified with `--help` of the installed CLI. |
 | 2026-11-22 | `cacheComponents`: anything reading the Supabase session (cookies) must render inside `<Suspense>` and must **never** be inside `"use cache"` (shared cache). Session refresh goes in `proxy.ts` with `getClaims()` (Supabase docs; Next 16 renamed middleware → proxy). | Next 16 bundled docs (`getting-started/caching`) and Supabase SSR docs. |
 
-## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–6)
+## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–7)
 
 ```
 lib/cv/
@@ -137,7 +140,11 @@ proxy.ts                 refreshes session (getClaims), redirects signed-out use
 app/login, app/profile   email + password sign-in/sign-up; dominant-hand onboarding/edit
 supabase/migrations/     20261122142052_auth_profiles.sql: profiles, allowed_email_domains,
                          is_admin(), new-user trigger, Before User Created hook
-supabase/tests/          auth_profiles.test.sql — pgTAP, 17 checks (npx supabase test db)
+                         20261122191952_m1_schema.sql: practices, criteria (+ seed: 1 practice,
+                         4 placeholder criteria), expert_recordings, reference_values,
+                         analyses, analysis_results, my_role(); RLS on all
+supabase/tests/          pgTAP: auth_profiles (17), m1_schema (28) — npx supabase test db
+lib/supabase/contract.test.ts  DB enums == pipeline types (checked by typecheck)
 app/page.tsx                 minimal pt-BR home
 app/dev/mediapipe/page.tsx   dev-only test page: upload video → analyze → diagnostics,
                              dominant-hand / mirrored inputs, quality, medians per hand
@@ -147,7 +154,7 @@ scripts/copy-mediapipe-wasm.mjs   postinstall copy of WASM to public/mediapipe/w
 
 ### Verified results
 
-- `npm test`: 46 passing. `npm run typecheck`, `npm run lint`, `npm run build`: clean.
+- `npm test`: 47 passing. `npx supabase test db`: 45 passing. `npm run typecheck`, `npm run lint`, `npm run build`: clean.
 - Android Chrome (real phone): model load ≈5.1 s cold, ≈0.6–0.8 s cached.
 - 16 s video (192 frames @ 12 fps): ≈281 ms/frame = **146 ms inference + 133 ms capture
   (seek + bitmap) + ~2 ms messaging**. Projection for a 20 s video ≈ 67 s in dev mode
@@ -263,7 +270,8 @@ Confirm email off — see README)
   default `student`; admin/preceptor assigned via SQL for M1. Onboarding asks dominant hand.
 - RLS: a user reads/updates only their own profile and cannot change their own `role`.
 
-**7. Schema migration for M1** (tables from `CLAUDE.md`, with RLS in the same migration)
+**7. Schema migration for M1** (tables from `CLAUDE.md`, with RLS in the same migration) — ✅ done
+2026-11-22 locally; cloud: `npx supabase db push --remote`
 - `practices`, `criteria` (incl. `metric`, `hand`, `label`, `explanation`, `unit`,
   `feedback_low`, `feedback_high`, `tip_low`, `tip_high`; event/clip columns may be added
   now as nullable), `expert_recordings`, `reference_values`, `analyses`,
