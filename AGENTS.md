@@ -10,7 +10,7 @@ taken after they were written. If this file and those two disagree, **stop and a
 do not pick one silently. When a decision changes either spec, propose the exact text to
 update.
 
-Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–5, uncommitted at time of writing).
+Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–6, uncommitted at time of writing).
 
 ---
 
@@ -90,11 +90,16 @@ never leaves the phone).
 | 2026-11-21 | Quality gate applies **per hand**: not evaluable if either hand is detected in < 70% of frames; `detectedRatio` = worse hand. Version → `poc-0.3.0`. | Every criterion is per hand; a one-hand video has no data for half the criteria. |
 | 2026-11-21 | Issue codes `hand_not_found`, `hand_left_frame` (gap next to a hand touching the image edge, margin 0.05), `hand_lost` (other gaps). Lighting and occlusion are **not distinguished**: both map to `hand_lost`, whose tip mentions both. | Landmarks alone cannot tell low light from occlusion; brightness would need pixel analysis in capture. |
 | 2026-11-22 | Supabase: cloud project in `sa-east-1` + **local stack** via CLI/Docker for migrations and RLS checks. Keys: **publishable** (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) only; legacy `anon`/`service_role` not used (deprecated end of 2026); secret key not needed in M1. | NFR-06; free resets while developing schema. |
+| 2026-11-22 | ~~Sign-in = 6-digit email code~~ **Superseded the same day.** | Email delivery: the built-in service only sends to team members (2/h) and template editing needs custom SMTP; Brevo SMTP with a Gmail sender did not work. |
+| 2026-11-22 | Sign-in = **email + password**, **email confirmation off** (cloud: Sign In / Providers → Email). No auth emails at all in M1. | No working SMTP and no own domain. |
+| 2026-11-22 | Domain restriction = **Before User Created** Postgres hook reading `allowed_email_domains` (exact domain match, admin-editable, readable by anon for the login hint). Initial list: `alu.ufc.br` only (preceptors on `ufc.br` must be added by an admin). Hook error message is a code (`email_domain_not_allowed`) mapped to pt-BR in the UI. | FR-01 server-side enforcement; configurable list. |
+| 2026-11-22 | `profiles.role` protected by **column privileges** (users may update only `dominant_hand`), plus RLS own-row policies. Profiles created by an `auth.users` trigger. Role changes via SQL by an admin in M1. | Simple and testable; no trigger logic for role checks. |
+| 2026-11-22 | RLS proven with **pgTAP** tests in `supabase/tests/` (`npx supabase test db`). | DoD 7: tests prove RLS. |
 | 2026-11-22 | Local stack runs only db, auth, rest, kong, Mailpit, Studio (+pg_meta). `realtime`, `storage`, `edge_runtime`, `analytics` disabled in `supabase/config.toml` (≈ 960 MB less). Re-enable `storage` with preceptor video upload, `realtime` in Phase 3. Cloud project unaffected. | Not used in M1; lighter dev machine. |
 | 2026-11-22 | CLI 3.x: `db push` and `gen types` target the **local** DB by default; cloud needs `--remote`. | Verified with `--help` of the installed CLI. |
 | 2026-11-22 | `cacheComponents`: anything reading the Supabase session (cookies) must render inside `<Suspense>` and must **never** be inside `"use cache"` (shared cache). Session refresh goes in `proxy.ts` with `getClaims()` (Supabase docs; Next 16 renamed middleware → proxy). | Next 16 bundled docs (`getting-started/caching`) and Supabase SSR docs. |
 
-## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–5)
+## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–6)
 
 ```
 lib/cv/
@@ -125,6 +130,14 @@ lib/cv/
                          preceptors (FR-70)                                     (4 tests)
   types.ts               + MetricKey, MetricHandKey
 lib/strings.ts           all pt-BR UI strings (NFR-12), incl. quality retake tips
+lib/supabase/            env.ts, client.ts (browser), server.ts (per request), database.types.ts
+                         (generated: npx supabase gen types)
+proxy.ts                 refreshes session (getClaims), redirects signed-out users to /login
+                         (public: /login, /dev/*); skips static and MediaPipe assets
+app/login, app/profile   email + password sign-in/sign-up; dominant-hand onboarding/edit
+supabase/migrations/     20261122142052_auth_profiles.sql: profiles, allowed_email_domains,
+                         is_admin(), new-user trigger, Before User Created hook
+supabase/tests/          auth_profiles.test.sql — pgTAP, 17 checks (npx supabase test db)
 app/page.tsx                 minimal pt-BR home
 app/dev/mediapipe/page.tsx   dev-only test page: upload video → analyze → diagnostics,
                              dominant-hand / mirrored inputs, quality, medians per hand
@@ -241,7 +254,8 @@ handheld). Recorded in `CLAUDE.md`. Stand vs handheld still open.
 - Check how `cacheComponents` interacts with authenticated server data fetching; keep
   data access explicit and per-request.
 
-**6. Auth and profiles** (FR-01–03)
+**6. Auth and profiles** (FR-01–03) — ✅ done 2026-11-22 (email + password; cloud: hook on,
+Confirm email off — see README)
 - Supabase Auth restricted to UFC institutional domains (configurable list). Verify in the
   Supabase docs which mechanism enforces this server-side (e.g. an auth hook); client-side
   checks alone are not enough.
@@ -298,6 +312,10 @@ confirm license/version before adding).
   frame there is no conflict, so the frame goes to the wrong hand with the wrong chirality
   (orientation reads ≈ 180° − true value). Possible fix: wrist-position continuity for
   single-hand frames too. Watch on real two-hand practice videos.
+- **Email ownership not verified (M1):** with confirmation off, anyone can sign up with any
+  `@alu.ufc.br` address without access to its inbox, and there is no self-service password
+  reset. Acceptable for a POC with known testers; before a class pilot restore email
+  (own domain + SMTP, e.g. Resend) and turn confirmation back on.
 - **Label conflicts with no history** (start of video) are resolved by score, the weakest
   rule. Possible improvement: a backward pass. Only if it shows up in data.
 - **Frame errors abort the whole analysis** (deliberate for the POC).
@@ -325,6 +343,7 @@ npm test               # Vitest (pure CV functions)
 npm run typecheck      # next typegen && tsc --noEmit
 npm run lint
 npm run build
+npx supabase test db   # database tests (local stack running)
 ```
 
 Phone testing over LAN: set `ALLOWED_DEV_ORIGINS=<notebook IP>` in `.env.local` and restart

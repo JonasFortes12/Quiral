@@ -44,6 +44,8 @@ npx supabase status                     # local URL and keys
 npx supabase stop
 npx supabase migration new <name>       # new file in supabase/migrations/
 npx supabase db reset                   # local: re-apply all migrations + seed.sql
+npx supabase test db                    # pgTAP tests in supabase/tests/ (RLS, auth hook)
+npx supabase gen types --lang typescript > lib/supabase/database.types.ts   # after schema changes
 
 npx supabase login                      # once per machine
 npx supabase link --project-ref <ref>   # once per clone (asks for the DB password)
@@ -53,3 +55,18 @@ npx supabase db push --remote           # apply pending migrations to the linked
 
 To point the app at the local stack, use its URL and publishable key (from
 `npx supabase status`) in `.env.local`.
+
+### Auth
+
+Sign-in is **email + password** (`signUp` / `signInWithPassword`), without email
+confirmation: no auth email is sent, so no SMTP is needed. Only domains listed in
+`public.allowed_email_domains` can sign up; the **Before User Created** hook
+(`public.hook_before_user_created`) enforces it server-side. New users get a `student`
+profile; roles are assigned via SQL by an admin.
+
+Cloud project setup (once, in the dashboard):
+1. Authentication → Hooks → **Before User Created** → Postgres function
+   `public.hook_before_user_created`.
+2. Authentication → Sign In / Providers → Email: **Confirm email off**.
+3. Password reset: no reset email without SMTP; an admin resets passwords in
+   Authentication → Users.
