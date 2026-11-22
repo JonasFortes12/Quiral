@@ -93,7 +93,7 @@ Priority uses MoSCoW (M = Must, S = Should, C = Could). Phase = first phase wher
 | FR-33 | Metrics computed per frame: `hand_orientation` (degrees) and `thumb_index_dist` (ratio normalized by palm size), per hand, mapped to dominant/non-dominant. | M | 1 |
 | FR-34 | Metric series are smoothed (moving median or One Euro filter) before summarizing. | M | 1 |
 | FR-35 | Summary value per criterion = median of the smoothed series over the evaluated segment. | M | 1 |
-| FR-36 | Quality check: if hands are detected in < 70% of frames (configurable), the analysis is not evaluated and the student gets a specific retake tip. | M | 1 |
+| FR-36 | Quality check: if **either hand** (dominant or non-dominant) is detected in < 70% of frames (configurable), the analysis is not evaluated and the student gets a specific retake tip. | M | 1 |
 | FR-37 | The student's video is never uploaded in Phase 1. | M | 1 |
 
 ### 5.5 Comparison and results
@@ -231,7 +231,7 @@ As a student, I want to see analysis progress and keep control of the app, so th
 
 **US-D2 — Be told when the video is not good enough** (FR-36, FR-63) · M · Phase 1
 As a student, I want to know when my video can't be evaluated and why, so that I can fix it instead of getting wrong feedback.
-- Given hands detected in < 70% of frames, then no criterion is evaluated, and I see the main cause (out of frame / low light / occlusion) and a retake button.
+- Given either hand detected in < 70% of frames, then no criterion is evaluated, and I see the main cause and a retake button. Causes in Phase 1: hand never visible / hand left the frame / hand lost in frame. Low light and occlusion are not distinguished (landmarks alone cannot tell them apart), so the "hand lost" tip covers both.
 
 ### Epic E — Results
 

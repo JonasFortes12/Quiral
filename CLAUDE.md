@@ -119,7 +119,8 @@ Do not use Next.js/Vercel serverless functions or Supabase Edge Functions to pro
 ### Metrics
 MediaPipe landmark indices: 0 wrist, 4 thumb tip, 5 index MCP, 8 index tip, 9 middle MCP, 17 pinky MCP. Use `worldLandmarks` (3D, meters) for orientation.
 
-- **Hand orientation (pronation/supination):** palm normal = `(lm[5] − lm[0]) × (lm[17] − lm[0])`. Flip the sign for the left hand so both hands share the same convention. Angle to the camera axis, in degrees: ~0° palm down (pronated), ~180° palm up (supinated). Calibrate the sign with a test video.
+- **Hand orientation (pronation/supination):** palm normal = `(lm[5] − lm[0]) × (lm[17] − lm[0])`. Flip the sign for a hand whose **image chirality** is left (body side, inverted if the image is mirrored) so both hands share the same convention. Angle to the camera axis `(0, 0, +1)` (MediaPipe z grows away from the camera), in degrees: ~0° palm down (pronated), ~180° palm up (supinated).
+  - **Calibration (2026-11-21, `poc-0.2.0`):** axis sign confirmed. Setup: rear camera looking straight down, ~30 cm above the hands, phone **held by hand**, right hand only, ~6 s static clips. Medians: palm down 30°, palm up 142°, edge-on 113°. Readings are compressed ~25–40° toward the middle, most likely from hand/camera tilt (handheld phone), a not-flat palm, and monocular depth estimation. Poses stay clearly separable (112° between palm down and palm up). A camera tilt shifts readings by a similar amount, so the capture protocol must fix the camera angle.
 - **Thumb–index distance:** `|lm[4] − lm[8]| / |lm[9] − lm[0]|`. Normalized by palm size, so no mm calibration is needed.
 - **Temporal smoothing** is mandatory before summarizing: moving median or One Euro filter.
 - **Summary value** per criterion: median of the series over the evaluated segment.
@@ -233,7 +234,7 @@ profiles (user_id, role, dominant_hand, ...)   -- role: student | preceptor | ad
 
 - Confirm MediaPipe compatibility with a module worker in Next.js (test on day one).
 - MediaPipe failure rate with gloves and instruments in front of the hand (decides whether RTMPose comes in early).
-- Capture protocol: phone support, camera angle, minimum lighting.
+- Capture protocol: proposed **rear camera, top-down, ~30 cm above the hands** (used for the orientation calibration). Still open: a phone stand instead of handheld (recommended, the calibration was handheld), exact height, minimum lighting. Students and preceptors must film the same way.
 - Final criteria for suturing and incision, defined with preceptors.
 - Hosting: cloud (Vercel + Supabase) or UFC servers.
 - Storage policy for student videos (default: do not store).

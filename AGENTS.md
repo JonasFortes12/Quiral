@@ -10,7 +10,7 @@ taken after they were written. If this file and those two disagree, **stop and a
 do not pick one silently. When a decision changes either spec, propose the exact text to
 update.
 
-Last updated: 2026-11-21 (`main` at `640b0b4` + M1 tasks 0 and 1, uncommitted at time of writing).
+Last updated: 2026-11-21 (`main` at `640b0b4` + M1 tasks 0–3, uncommitted at time of writing).
 
 ---
 
@@ -85,13 +85,16 @@ never leaves the phone).
 | 2026-11-20 | **Go straight to Supabase** for preceptor reference and comparison (no local JSON stage). | Time constraints. |
 | 2026-11-21 | `allowedDevOrigins` read from `ALLOWED_DEV_ORIGINS` (comma-separated, `.env.local`). | LAN IP changes; no hard-coded IP. |
 | 2026-11-21 | `PIPELINE_VERSION` bumped to `poc-0.2.0` when adding `orientation.ts`. | Rule: metric code change ⇒ bump. No reference recorded yet. |
+| 2026-11-21 | Quality gate applies **per hand**: not evaluable if either hand is detected in < 70% of frames; `detectedRatio` = worse hand. Version → `poc-0.3.0`. | Every criterion is per hand; a one-hand video has no data for half the criteria. |
+| 2026-11-21 | Issue codes `hand_not_found`, `hand_left_frame` (gap next to a hand touching the image edge, margin 0.05), `hand_lost` (other gaps). Lighting and occlusion are **not distinguished**: both map to `hand_lost`, whose tip mentions both. | Landmarks alone cannot tell low light from occlusion; brightness would need pixel analysis in capture. |
 
-## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–1)
+## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–3)
 
 ```
 lib/cv/
-  pipeline-version.ts    PIPELINE_VERSION "poc-0.2.0", MediaPipe version, model hash,
-                         asset paths, ANALYSIS_FPS = 12, SMOOTHING_HALF_WINDOW_MS = 200
+  pipeline-version.ts    PIPELINE_VERSION "poc-0.3.0", MediaPipe version, model hash,
+                         asset paths, ANALYSIS_FPS = 12, SMOOTHING_HALF_WINDOW_MS = 200,
+                         MIN_DETECTED_RATIO = 0.7
                          (version-match test vs installed @mediapipe/tasks-vision)
   worker-protocol.ts     message types main ⇄ worker; RawHand (MediaPipe label, img, world)
   worker.ts              HandLandmarker in VIDEO mode, CPU delegate, numHands 2,
@@ -107,7 +110,10 @@ lib/cv/
   metrics.ts             thumbIndexDistance, extractSeries, movingMedian, median,
                          summarize, LM indices                                    (14 tests)
   orientation.ts         handOrientation(world, chirality): palm normal vs CAMERA_AXIS,
-                         degrees 0–180; axis sign NOT yet calibrated (task 2)    (7 tests)
+                         degrees 0–180; axis sign confirmed on device (task 2)   (7 tests)
+  quality.ts             assessQuality(assigned, { fps, durationMs }) → per-hand ratios,
+                         issues (main cause first), evaluable                   (9 tests)
+lib/strings.ts           all pt-BR UI strings (NFR-12), incl. quality retake tips
 app/page.tsx                 minimal pt-BR home
 app/dev/mediapipe/page.tsx   dev-only test page: upload video → analyze → diagnostics,
                              thumb–index and orientation medians per hand
@@ -116,7 +122,7 @@ scripts/copy-mediapipe-wasm.mjs   postinstall copy of WASM to public/mediapipe/w
 
 ### Verified results
 
-- `npm test`: 33 passing. `npm run typecheck`, `npm run lint`, `npm run build`: clean.
+- `npm test`: 42 passing. `npm run typecheck`, `npm run lint`, `npm run build`: clean.
 - Android Chrome (real phone): model load ≈5.1 s cold, ≈0.6–0.8 s cached.
 - 16 s video (192 frames @ 12 fps): ≈281 ms/frame = **146 ms inference + 133 ms capture
   (seek + bitmap) + ~2 ms messaging**. Projection for a 20 s video ≈ 67 s in dev mode
@@ -192,13 +198,15 @@ sign pending task 2) — new `lib/cv/orientation.ts` + tests, and
   `CAMERA_AXIS` and the two affected tests.
 - Show dominant / non-dominant orientation medians on the dev page.
 
-**2. Calibration and capture protocol (owner, on device)**
+**2. Calibration and capture protocol (owner, on device)** — ✅ done 2026-11-21: axis sign
+confirmed (palm down 30°, palm up 142°, edge-on 113°; rear camera top-down, ~30 cm,
+handheld). Recorded in `CLAUDE.md`. Stand vs handheld still open.
 - With the camera in the practice position (proposed: rear camera, top-down), record
   palm down / palm up / edge-on with the right hand. Expected ≈0° / ≈180° / ≈90°.
 - Record the result and the camera setup in `CLAUDE.md` (Metrics + Open decisions).
   Students and preceptors must film the same way, or orientation is not comparable.
 
-**3. Quality check** — `lib/cv/quality.ts` + tests (pure).
+**3. Quality check** — ✅ done 2026-11-21 — `lib/cv/quality.ts` + tests (pure).
 - Input: worker frames + assignment stats. Output: `detectedRatio`, per-hand detection
   ratio, label conflicts, `fps`, `durationMs`, `issues: string[]`, `evaluable: boolean`.
 - Rule: not evaluable if hands detected in < `MIN_DETECTED_RATIO` (0.70, named constant,
@@ -273,6 +281,11 @@ confirm license/version before adding).
   recording preceptors.
 - **Instrument occlusion** (needle driver, scalpel) may hide fingertips; MediaPipe then
   *estimates* positions. Watch thumb–index values on real practice videos.
+- **Single-hand label flips:** in the palm-up calibration clip MediaPipe labeled the right
+  hand `Left` in 2/70 frames (a right palm up resembles a left palm down). With one hand in
+  frame there is no conflict, so the frame goes to the wrong hand with the wrong chirality
+  (orientation reads ≈ 180° − true value). Possible fix: wrist-position continuity for
+  single-hand frames too. Watch on real two-hand practice videos.
 - **Label conflicts with no history** (start of video) are resolved by score, the weakest
   rule. Possible improvement: a backward pass. Only if it shows up in data.
 - **Frame errors abort the whole analysis** (deliberate for the POC).
@@ -288,7 +301,6 @@ confirm license/version before adding).
 - `dynamic(..., { ssr: false })` is optional when the worker is created only in effects.
 - Handedness: per-frame labels are not reliable; assign by temporal continuity before
   mirroring and dominant-hand mapping.
-- After calibration: record the orientation axis sign and the camera setup.
 - Consider committing `CLAUDE.md` and `REQUIREMENTS.md` to the repository root so agents
   read them alongside this file.
 

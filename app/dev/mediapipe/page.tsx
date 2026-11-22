@@ -5,6 +5,8 @@ import { analyzeVideo, type VideoAnalysisResult } from "@/lib/cv/analyze-video";
 import { loadVideoFile, type LoadedVideo } from "@/lib/cv/video-frames";
 import { assignHands, imageChirality } from "@/lib/cv/assign-hands";
 import { handOrientation } from "@/lib/cv/orientation";
+import { assessQuality } from "@/lib/cv/quality";
+import { strings } from "@/lib/strings";
 import type { Point3D } from "@/lib/cv/worker-protocol";
 
 import { extractSeries, movingMedian, summarize, thumbIndexDistance } from "@/lib/cv/metrics";
@@ -125,12 +127,12 @@ export default function MediaPipeVideoTestPage() {
       )}
       {state.kind === "cancelled" && <p>⏹️ Análise cancelada.</p>}
       {state.kind === "error" && <p className="break-all">❌ Erro: {state.message}</p>}
-      {state.kind === "done" && <Summary result={state.result} />}
+      {state.kind === "done" && <Summary result={state.result} durationS={state.video.durationS} />}
     </main>
   );
 }
 
-function Summary({ result }: { result: VideoAnalysisResult }) {
+function Summary({ result, durationS }: { result: VideoAnalysisResult; durationS: number }) {
   const total = result.frames.length;
   let anyHand = 0;
   let twoHands = 0;
@@ -150,6 +152,7 @@ function Summary({ result }: { result: VideoAnalysisResult }) {
   // Hard-coded until task 4 adds inputs for these.
   const options = { dominantHand: "right", mirrored: false } as const;
   const assigned = assignHands(result.frames, options);
+  const quality = assessQuality(assigned, { fps: ANALYSIS_FPS, durationMs: durationS * 1000 });
 
   const summary = (hand: Hand, compute: (world: readonly Point3D[]) => number | null) => {
     const raw = extractSeries(assigned.frames, hand, compute);
@@ -185,6 +188,23 @@ function Summary({ result }: { result: VideoAnalysisResult }) {
         Conflitos de rótulo: {assigned.stats.conflicts} (por posição:{" "}
         {assigned.stats.resolvedByTracking} · por score: {assigned.stats.resolvedByScore})
       </p>
+      <p>
+        Qualidade: {quality.evaluable ? "✅ avaliável" : "⚠️ não avaliável"} · detecção dominante{" "}
+        {pct(quality.handDetectedRatio.dominant * total)} · não dominante{" "}
+        {pct(quality.handDetectedRatio.non_dominant * total)}
+      </p>
+      {!quality.evaluable && (
+        <div className="border p-2">
+          <p>{strings.quality.notEvaluable}</p>
+          <ul className="list-disc pl-5">
+            {quality.issues.map((issue) => (
+              <li key={issue}>
+                [{issue}] {strings.quality.tips[issue]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p>
         Distância polegar–indicador (mediana): dominante {fmt(dominantTI.value)} ({dominantTI.n}{" "}
         amostras) · não dominante {fmt(nonDominantTI.value)} ({nonDominantTI.n} amostras)
