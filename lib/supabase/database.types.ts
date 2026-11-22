@@ -165,14 +165,14 @@ isOneToOne: false
                   ]
                 },"reference_values": {
                   Row: {
-                    "computed_at": string,"criterion_id": string,"mean": number,"n": number,"p10": number,"p90": number,"pipeline_version": string,"sd": number | null
+                    "computed_at": string,"criterion_id": string,"mean": number,"n": number,"n_experts": number,"p10": number,"p90": number,"pipeline_version": string,"sd": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "computed_at"?: string,"criterion_id": string,"mean": number,"n": number,"p10": number,"p90": number,"pipeline_version": string,"sd"?: number | null
+                    "computed_at"?: string,"criterion_id": string,"mean": number,"n": number,"n_experts": number,"p10": number,"p90": number,"pipeline_version": string,"sd"?: number | null
                   }
                   Update: {
-                    "computed_at"?: string,"criterion_id"?: string,"mean"?: number,"n"?: number,"p10"?: number,"p90"?: number,"pipeline_version"?: string,"sd"?: number | null
+                    "computed_at"?: string,"criterion_id"?: string,"mean"?: number,"n"?: number,"n_experts"?: number,"p10"?: number,"p90"?: number,"pipeline_version"?: string,"sd"?: number | null
                   }
                   Relationships: [
                     {
@@ -197,7 +197,39 @@ isOneToOne: false
                            },
 "my_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
-                           }
+                           },
+"recompute_reference":
+{ Args: { "p_pipeline_version": string,"p_practice_id": string }; Returns: {
+              "computed_at": string,
+"criterion_id": string,
+"mean": number,
+"n": number,
+"n_experts": number,
+"p10": number,
+"p90": number,
+"pipeline_version": string,
+"sd": number | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "reference_values"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"submit_analysis":
+{ Args: { "payload": Json }; Returns: {
+              "analysis_id": string,
+"criterion_id": string,
+"status": Database["public"]['Enums']["result_status"] | null,
+"value": number | null,
+"z": number | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "analysis_results"
+        isOneToOne: false
+        isSetofReturn: true
+      } }
           }
           Enums: {
             "body_side": "left"|"right","hand": "dominant"|"non_dominant","metric_key": "hand_orientation"|"thumb_index_dist","result_status": "low"|"within"|"high","user_role": "student"|"preceptor"|"admin"

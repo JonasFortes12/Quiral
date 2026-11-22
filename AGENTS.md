@@ -10,7 +10,7 @@ taken after they were written. If this file and those two disagree, **stop and a
 do not pick one silently. When a decision changes either spec, propose the exact text to
 update.
 
-Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–7, uncommitted at time of writing).
+Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–8, uncommitted at time of writing).
 
 ---
 
@@ -96,13 +96,16 @@ never leaves the phone).
 | 2026-11-22 | `profiles.role` protected by **column privileges** (users may update only `dominant_hand`), plus RLS own-row policies. Profiles created by an `auth.users` trigger. Role changes via SQL by an admin in M1. | Simple and testable; no trigger logic for role checks. |
 | 2026-11-22 | RLS proven with **pgTAP** tests in `supabase/tests/` (`npx supabase test db`). | DoD 7: tests prove RLS. |
 | 2026-11-22 | Students **cannot insert** `analyses`/`analysis_results`: only read and delete their own (delete cascades). `submit_analysis` (task 8) will write them. **Nobody** (not even admins) writes `reference_values` directly: only `recompute_reference`. | A student must not be able to write their own classification; one place for each rule. |
+| 2026-11-22 | Percentiles = `percentile_cont` (linear interpolation; = NumPy default, Excel PERCENTILE.INC); sd = sample sd (null when n = 1); bounds inclusive (`low` < P10, `high` > P90); z null when sd null or 0; criteria with no values get no reference row. | FR-41/72; reproducible in notebooks. |
+| 2026-11-22 | `reference_values.n_experts` (distinct preceptors) stored next to `n` (repetitions). **Reference is "preliminary" when `n_experts ≤ 5`** (CLAUDE.md rule), not n < 8. | Validity depends on how many preceptors the reference represents, not on repetitions. |
+| 2026-11-22 | `submit_analysis(payload)` (REQUIREMENTS §8 updated) takes summaries keyed `"metric:hand"` (computeAnalysis output) and maps them to criteria server-side; rejects non-evaluable analyses; `student_id` from the session. `recompute_reference` admin-only, replaces that version's rows. Both `security definer` with a caller check and `search_path = ''`. | Client never handles criterion ids; server does not trust the client gate. |
 | 2026-11-22 | `expert_recordings` accepts only `quality.evaluable = true` (check constraint); preceptors (and admins) insert/read/delete their own, admins read all. | Bad captures must never enter the reference. |
 | 2026-11-22 | Criteria texts live **in the migration** (required app data, reaches the cloud with `db push`), flagged `texts_reviewed = false` until preceptors review them. | FR-13 single source; seed.sql runs only locally. |
 | 2026-11-22 | Local stack runs only db, auth, rest, kong, Mailpit, Studio (+pg_meta). `realtime`, `storage`, `edge_runtime`, `analytics` disabled in `supabase/config.toml` (≈ 960 MB less). Re-enable `storage` with preceptor video upload, `realtime` in Phase 3. Cloud project unaffected. | Not used in M1; lighter dev machine. |
 | 2026-11-22 | CLI 3.x: `db push` and `gen types` target the **local** DB by default; cloud needs `--remote`. | Verified with `--help` of the installed CLI. |
 | 2026-11-22 | `cacheComponents`: anything reading the Supabase session (cookies) must render inside `<Suspense>` and must **never** be inside `"use cache"` (shared cache). Session refresh goes in `proxy.ts` with `getClaims()` (Supabase docs; Next 16 renamed middleware → proxy). | Next 16 bundled docs (`getting-started/caching`) and Supabase SSR docs. |
 
-## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–7)
+## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–8)
 
 ```
 lib/cv/
@@ -143,7 +146,10 @@ supabase/migrations/     20261122142052_auth_profiles.sql: profiles, allowed_ema
                          20261122191952_m1_schema.sql: practices, criteria (+ seed: 1 practice,
                          4 placeholder criteria), expert_recordings, reference_values,
                          analyses, analysis_results, my_role(); RLS on all
-supabase/tests/          pgTAP: auth_profiles (17), m1_schema (28) — npx supabase test db
+                         20261122195550_m1_functions.sql: recompute_reference(),
+                         submit_analysis(), reference_values.n_experts
+supabase/tests/          pgTAP: auth_profiles (17), m1_schema (28), m1_functions (30)
+                         — npx supabase test db
 lib/supabase/contract.test.ts  DB enums == pipeline types (checked by typecheck)
 app/page.tsx                 minimal pt-BR home
 app/dev/mediapipe/page.tsx   dev-only test page: upload video → analyze → diagnostics,
@@ -154,7 +160,7 @@ scripts/copy-mediapipe-wasm.mjs   postinstall copy of WASM to public/mediapipe/w
 
 ### Verified results
 
-- `npm test`: 47 passing. `npx supabase test db`: 45 passing. `npm run typecheck`, `npm run lint`, `npm run build`: clean.
+- `npm test`: 47 passing. `npx supabase test db`: 75 passing. `npm run typecheck`, `npm run lint`, `npm run build`: clean.
 - Android Chrome (real phone): model load ≈5.1 s cold, ≈0.6–0.8 s cached.
 - 16 s video (192 frames @ 12 fps): ≈281 ms/frame = **146 ms inference + 133 ms capture
   (seek + bitmap) + ~2 ms messaging**. Projection for a 20 s video ≈ 67 s in dev mode
@@ -183,7 +189,7 @@ reference band and a server-side classification, all persisted in Supabase under
    a "reference unavailable" notice instead of comparing (FR-42).
 5. Results screen lists every criterion: label, value + unit, P10–P90 band, status with
    **icon + text**, explanation and tip from `criteria`; formative disclaimer; "preliminary
-   reference" notice when n < 8 (FR-43, FR-45, US-E1, US-E3).
+   reference" notice when `n_experts ≤ 5` (distinct preceptors) (FR-43, FR-45, US-E1, US-E3).
 6. Analyses with < 70% frames with hands are **not evaluated** and show a retake tip
    (FR-36, US-D2).
 7. RLS: students see only their own rows; only admins write `criteria` and
@@ -284,7 +290,8 @@ Confirm email off — see README)
   authenticated reads `practices`/`criteria`/`reference_values`; only admins write
   `criteria`/`reference_values`.
 
-**8. Server-side functions** (SQL, versioned in migrations, tested)
+**8. Server-side functions** (SQL, versioned in migrations, tested) — ✅ done 2026-11-22 locally;
+cloud: `npx supabase db push --remote`
 - `recompute_reference(practice_id, pipeline_version)` — admin only; aggregates
   `expert_recordings` of that version into `reference_values` (n, mean, sd, P10, P90).
   Use percentile semantics consistently and document them.

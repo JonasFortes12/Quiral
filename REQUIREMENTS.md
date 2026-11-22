@@ -338,7 +338,7 @@ type AnalysisPayload = {
   practiceId: string;
   pipelineVersion: string;
   quality: { detectedRatio: number; fps: number; durationMs: number; issues: string[] };
-  summaries: Array<{ criterionId: string; value: number }>;
+  summaries: Record<`${MetricKey}:${Hand}`, number | null>; // mapped to criteria server-side
   series: Record<`${MetricKey}:${Hand}`, Array<[tMs: number, value: number]>>; // reduced
   events: AnalysisEvent[];
   framesPath?: string;               // stored landmarks for skeleton replay
