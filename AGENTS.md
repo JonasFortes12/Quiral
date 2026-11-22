@@ -10,7 +10,7 @@ taken after they were written. If this file and those two disagree, **stop and a
 do not pick one silently. When a decision changes either spec, propose the exact text to
 update.
 
-Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–4, uncommitted at time of writing).
+Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–5, uncommitted at time of writing).
 
 ---
 
@@ -65,7 +65,9 @@ never leaves the phone).
 | Tailwind | 4.3.3 |
 | Vitest | 5.1.0 (MIT), config `vitest.config.mts`, `environment: node` |
 | `@types/node` | ^24 (required by Vitest 5 peer range) |
-| Supabase | **not installed yet** — see milestone |
+| `@supabase/supabase-js` | ^2.119.2 (MIT) |
+| `@supabase/ssr` | ^0.12.7 (MIT) — cookie sessions for App Router |
+| Supabase CLI (`supabase`, dev) | **3.2.0, pinned** (MIT); `supabase/config.toml`, local Postgres 17 |
 
 ## 4. Decisions log
 
@@ -87,8 +89,12 @@ never leaves the phone).
 | 2026-11-21 | `PIPELINE_VERSION` bumped to `poc-0.2.0` when adding `orientation.ts`. | Rule: metric code change ⇒ bump. No reference recorded yet. |
 | 2026-11-21 | Quality gate applies **per hand**: not evaluable if either hand is detected in < 70% of frames; `detectedRatio` = worse hand. Version → `poc-0.3.0`. | Every criterion is per hand; a one-hand video has no data for half the criteria. |
 | 2026-11-21 | Issue codes `hand_not_found`, `hand_left_frame` (gap next to a hand touching the image edge, margin 0.05), `hand_lost` (other gaps). Lighting and occlusion are **not distinguished**: both map to `hand_lost`, whose tip mentions both. | Landmarks alone cannot tell low light from occlusion; brightness would need pixel analysis in capture. |
+| 2026-11-22 | Supabase: cloud project in `sa-east-1` + **local stack** via CLI/Docker for migrations and RLS checks. Keys: **publishable** (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) only; legacy `anon`/`service_role` not used (deprecated end of 2026); secret key not needed in M1. | NFR-06; free resets while developing schema. |
+| 2026-11-22 | Local stack runs only db, auth, rest, kong, Mailpit, Studio (+pg_meta). `realtime`, `storage`, `edge_runtime`, `analytics` disabled in `supabase/config.toml` (≈ 960 MB less). Re-enable `storage` with preceptor video upload, `realtime` in Phase 3. Cloud project unaffected. | Not used in M1; lighter dev machine. |
+| 2026-11-22 | CLI 3.x: `db push` and `gen types` target the **local** DB by default; cloud needs `--remote`. | Verified with `--help` of the installed CLI. |
+| 2026-11-22 | `cacheComponents`: anything reading the Supabase session (cookies) must render inside `<Suspense>` and must **never** be inside `"use cache"` (shared cache). Session refresh goes in `proxy.ts` with `getClaims()` (Supabase docs; Next 16 renamed middleware → proxy). | Next 16 bundled docs (`getting-started/caching`) and Supabase SSR docs. |
 
-## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–4)
+## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–5)
 
 ```
 lib/cv/
@@ -227,7 +233,7 @@ handheld). Recorded in `CLAUDE.md`. Stand vs handheld still open.
 - Payload shape follows `REQUIREMENTS.md` §8 (`AnalysisPayload`), minus events for M1.
 - Add dominant-hand and mirrored inputs to the dev page (no more hard-coded `right`/`false`).
 
-**5. Supabase setup**
+**5. Supabase setup** — ✅ done 2026-11-22 (owner: create cloud project, `login`, `link`)
 - Before installing, confirm current packages and APIs in the official docs (likely
   `@supabase/supabase-js` and `@supabase/ssr`, both MIT — verify). Supabase CLI for local
   dev and migrations (`supabase/` folder). Project region: São Paulo if available (NFR-06).
