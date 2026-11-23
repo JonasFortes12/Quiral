@@ -27,7 +27,8 @@ from ids, (values
 ) as v(id, student);
 insert into public.analysis_results (analysis_id, criterion_id, value, status, z)
 select a.id, c.id, 100, 'within', 0
-from public.analyses a cross join public.criteria c;
+from public.analyses a cross join public.criteria c
+where a.id in ('00000000-0000-0000-0000-00000000aaa1', '00000000-0000-0000-0000-00000000bbb1');
 
 insert into public.expert_recordings (expert_id, practice_id, pipeline_version, metrics, quality)
 select '00000000-0000-0000-0000-0000000000c1', ids.practice, 'poc-0.3.0',
@@ -120,7 +121,9 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated"}';
 
-select is((select count(*)::int from public.expert_recordings), 2, 'admin reads all preceptor recordings');
+select is((select count(*)::int from public.expert_recordings
+           where expert_id = '00000000-0000-0000-0000-0000000000c1'), 2,
+  'admin reads all preceptor recordings (incl. another user''s)');
 select lives_ok($$update public.criteria set texts_reviewed = true where id = (select criterion from ids)$$,
   'admin can edit criteria');
 select lives_ok($$update public.practices set title = 'Sutura' where id = (select practice from ids)$$,

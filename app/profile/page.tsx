@@ -18,6 +18,7 @@ export default function ProfilePage() {
   const [hand, setHand] = useState<BodySide | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -25,8 +26,10 @@ export default function ProfilePage() {
       const sub = auth?.claims.sub;
       if (!sub) return router.replace("/login");
       setUserId(sub);
-      const { data } = await supabase.from("profiles").select("dominant_hand").eq("user_id", sub).single();
-      setHand(data?.dominant_hand ?? null);
+      const { data } = await supabase.from("profiles").select("dominant_hand").eq("user_id", sub).maybeSingle();
+      // A signed-in user without a profile row cannot save anything: say so instead of looping.
+      if (!data) return setMissing(true);
+      setHand(data.dominant_hand);
     })();
   }, [supabase, router]);
 
@@ -35,8 +38,12 @@ export default function ProfilePage() {
     if (!userId || !hand) return;
     setBusy(true);
     setError(false);
-    const { error: err } = await supabase.from("profiles").update({ dominant_hand: hand }).eq("user_id", userId);
-    if (err) {
+    const { data, error: err } = await supabase
+      .from("profiles")
+      .update({ dominant_hand: hand })
+      .eq("user_id", userId)
+      .select("user_id");
+    if (err || data.length === 0) {
       setBusy(false);
       setError(true);
       return;
@@ -77,6 +84,11 @@ export default function ProfilePage() {
           {busy ? t.saving : t.save}
         </button>
       </form>
+      {missing && (
+        <p role="alert" className="rounded border border-red-600 p-3">
+          ⚠️ {t.missing}
+        </p>
+      )}
       {error && (
         <p role="alert" className="rounded border border-red-600 p-3">
           ⚠️ {t.error}

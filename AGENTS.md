@@ -10,7 +10,7 @@ taken after they were written. If this file and those two disagree, **stop and a
 do not pick one silently. When a decision changes either spec, propose the exact text to
 update.
 
-Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–8, uncommitted at time of writing).
+Last updated: 2026-11-22 (`main` at `640b0b4` + M1 tasks 0–9, task 9 uncommitted at time of writing).
 
 ---
 
@@ -96,6 +96,8 @@ never leaves the phone).
 | 2026-11-22 | `profiles.role` protected by **column privileges** (users may update only `dominant_hand`), plus RLS own-row policies. Profiles created by an `auth.users` trigger. Role changes via SQL by an admin in M1. | Simple and testable; no trigger logic for role checks. |
 | 2026-11-22 | RLS proven with **pgTAP** tests in `supabase/tests/` (`npx supabase test db`). | DoD 7: tests prove RLS. |
 | 2026-11-22 | Students **cannot insert** `analyses`/`analysis_results`: only read and delete their own (delete cascades). `submit_analysis` (task 8) will write them. **Nobody** (not even admins) writes `reference_values` directly: only `recompute_reference`. | A student must not be able to write their own classification; one place for each rule. |
+| 2026-11-22 | Task 9 shortcuts: `mirrored: false` for all uploads (rear camera per protocol); preceptor/admin pages use the single M1 practice (no picker); FR-44 (highlight ≤ 3 deviations) not implemented — not in the M1 DoD. | Smallest M1; each marked `shortcut:` in code where applicable. |
+| 2026-11-22 | Preceptors save each evaluable repetition **explicitly** (button); students' evaluable analyses are submitted automatically. | A preceptor can discard a badly performed repetition before it enters the reference. |
 | 2026-11-22 | Percentiles = `percentile_cont` (linear interpolation; = NumPy default, Excel PERCENTILE.INC); sd = sample sd (null when n = 1); bounds inclusive (`low` < P10, `high` > P90); z null when sd null or 0; criteria with no values get no reference row. | FR-41/72; reproducible in notebooks. |
 | 2026-11-22 | `reference_values.n_experts` (distinct preceptors) stored next to `n` (repetitions). **Reference is "preliminary" when `n_experts ≤ 5`** (CLAUDE.md rule), not n < 8. | Validity depends on how many preceptors the reference represents, not on repetitions. |
 | 2026-11-22 | `submit_analysis(payload)` (REQUIREMENTS §8 updated) takes summaries keyed `"metric:hand"` (computeAnalysis output) and maps them to criteria server-side; rejects non-evaluable analyses; `student_id` from the session. `recompute_reference` admin-only, replaces that version's rows. Both `security definer` with a caller check and `search_path = ''`. | Client never handles criterion ids; server does not trust the client gate. |
@@ -105,7 +107,7 @@ never leaves the phone).
 | 2026-11-22 | CLI 3.x: `db push` and `gen types` target the **local** DB by default; cloud needs `--remote`. | Verified with `--help` of the installed CLI. |
 | 2026-11-22 | `cacheComponents`: anything reading the Supabase session (cookies) must render inside `<Suspense>` and must **never** be inside `"use cache"` (shared cache). Session refresh goes in `proxy.ts` with `getClaims()` (Supabase docs; Next 16 renamed middleware → proxy). | Next 16 bundled docs (`getting-started/caching`) and Supabase SSR docs. |
 
-## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–8)
+## 5. What is implemented (main @ `640b0b4` + M1 tasks 0–9)
 
 ```
 lib/cv/
@@ -141,6 +143,17 @@ lib/supabase/            env.ts, client.ts (browser), server.ts (per request), d
 proxy.ts                 refreshes session (getClaims), redirects signed-out users to /login
                          (public: /login, /dev/*); skips static and MediaPipe assets
 app/login, app/profile   email + password sign-in/sign-up; dominant-hand onboarding/edit
+app/page.tsx             home: practice list (FR-10), preceptor/admin links by role
+app/practices/[slug]     criteria screen from `criteria` (FR-11/12); /analyze: upload →
+                         analyze → quality gate → submit_analysis → /analyses/[id]
+app/analyses/[id]        results screen (DoD 4, 5): status icon + text, value, P10–P90,
+                         explanation, feedback + tip; disclaimer; preliminary notice
+app/preceptor            preceptor mode: analyze → explicit save to expert_recordings
+app/admin                reference table for PIPELINE_VERSION + recompute button
+components/              video-analyzer (shared student/preceptor pipeline, FR-70),
+                         quality-gate (retake tips)
+lib/supabase/session.ts  getSessionProfile(): session + profile, redirects to /login or /profile
+lib/format.ts            pt-BR value formatting per metric
 supabase/migrations/     20261122142052_auth_profiles.sql: profiles, allowed_email_domains,
                          is_admin(), new-user trigger, Before User Created hook
                          20261122191952_m1_schema.sql: practices, criteria (+ seed: 1 practice,
@@ -301,7 +314,8 @@ cloud: `npx supabase db push --remote`
   `analysis_results`, returns them. No reference ⇒ store values with null status.
 - Check `SECURITY DEFINER` vs `INVOKER` choices explicitly and set `search_path`.
 
-**9. App flows (minimal UI, pt-BR strings in one module)**
+**9. App flows (minimal UI, pt-BR strings in one module)** — ✅ done 2026-11-22 (server pages and
+DB calls verified e2e on the local stack; on-device analysis in the browser not yet tested by an agent)
 - Preceptor mode: upload repetition → analyze on device → save to `expert_recordings`.
 - Admin action (can be a simple protected page or SQL for M1): recompute reference.
 - Student flow: criteria screen from `criteria` (FR-11) → upload → analyze (progress,
@@ -331,6 +345,9 @@ confirm license/version before adding).
   `@alu.ufc.br` address without access to its inbox, and there is no self-service password
   reset. Acceptable for a POC with known testers; before a class pilot restore email
   (own domain + SMTP, e.g. Resend) and turn confirmation back on.
+- **Unknown slug returns HTTP 200:** `notFound()` runs inside a streamed Suspense boundary, so
+  the not-found UI renders but the status is already 200. Harmless for users; fix if SEO or
+  monitoring ever needs real 404s.
 - **Label conflicts with no history** (start of video) are resolved by score, the weakest
   rule. Possible improvement: a backward pass. Only if it shows up in data.
 - **Frame errors abort the whole analysis** (deliberate for the POC).

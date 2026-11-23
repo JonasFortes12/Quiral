@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import { QualityGate } from "@/components/quality-gate";
+import { VideoAnalyzer } from "@/components/video-analyzer";
+import type { AnalysisComputation } from "@/lib/cv/compute-analysis";
+import type { BodySide } from "@/lib/cv/types";
+import { createClient } from "@/lib/supabase/client";
+import { strings } from "@/lib/strings";
+
+const t = strings.preceptor;
+
+type SaveState = "idle" | "saving" | "saved" | "error";
+
+/**
+ * Preceptor mode (FR-70): the same analyzer and pipeline as students. The preceptor saves
+ * each evaluable repetition explicitly, so a badly performed one can be discarded.
+ */
+export function PreceptorRecorder({
+  practiceId,
+  dominantHand,
+  initialCount,
+}: {
+  practiceId: string;
+  dominantHand: BodySide;
+  initialCount: number;
+}) {
+  const [analysis, setAnalysis] = useState<AnalysisComputation | null>(null);
+  const [save, setSave] = useState<SaveState>("idle");
+  const [count, setCount] = useState(initialCount);
+
+  async function handleSave() {
+    if (!analysis) return;
+    setSave("saving");
+    // expert_id defaults to the caller; RLS allows preceptors/admins only, DB rejects
+    // non-evaluable recordings.
+    const { error } = await createClient().from("expert_recordings").insert({
+      practice_id: practiceId,
+      pipeline_version: analysis.pipelineVersion,
+      metrics: analysis.summaries,
+      quality: analysis.quality,
+    });
+    if (error) {
+      setSave("error");
+      return;
+    }
+    setSave("saved");
+    setCount((n) => n + 1);
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p>{t.count(count)}</p>
+      <VideoAnalyzer
+        dominantHand={dominantHand}
+        onAnalyzed={(computed) => {
+          setAnalysis(computed);
+          setSave("idle");
+        }}
+      />
+      {analysis && !analysis.quality.evaluable && <QualityGate quality={analysis.quality} />}
+      {analysis?.quality.evaluable && save !== "saved" && (
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={save === "saving"}
+          className="min-h-12 rounded bg-foreground text-background disabled:opacity-50"
+        >
+          {save === "saving" ? t.saving : t.save}
+        </button>
+      )}
+      {save === "saved" && <p role="status">✓ {t.saved}</p>}
+      {save === "error" && (
+        <p role="alert" className="rounded border border-red-600 p-3">
+          ⚠️ {t.saveError}
+        </p>
+      )}
+    </div>
+  );
+}

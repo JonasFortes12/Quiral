@@ -1,44 +1,62 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/supabase/session";
 import { strings } from "@/lib/strings";
 import { SignOutButton } from "./sign-out-button";
 
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-6">
       <h1 className="text-3xl font-semibold">{strings.home.title}</h1>
-      <p className="max-w-md text-zinc-600 dark:text-zinc-400">{strings.home.intro}</p>
+      <p className="text-zinc-600 dark:text-zinc-400">{strings.home.intro}</p>
       {/* Reads the session cookie: must stream inside Suspense with cacheComponents. */}
       <Suspense fallback={<p>{strings.home.loading}</p>}>
         <Account />
       </Suspense>
-      <p className="text-sm text-zinc-500">{strings.home.status}</p>
     </main>
   );
 }
 
+const linkClass = "flex min-h-12 items-center rounded border px-4";
+
 async function Account() {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth) redirect("/login"); // proxy.ts already guards this; defense in depth
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("dominant_hand")
-    .eq("user_id", auth.claims.sub)
-    .single();
-  // First sign-in: the dominant hand is required before anything else (US-A2).
-  if (!profile?.dominant_hand) redirect("/profile");
+  const { supabase, email, role, dominantHand } = await getSessionProfile();
+  const { data: practices } = await supabase.from("practices").select("slug, title").order("title");
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <p>{strings.home.greeting(String(auth.claims.email ?? ""))}</p>
-      <p>{strings.home.dominantHand(strings.hands[profile.dominant_hand])}</p>
-      <Link href="/profile" className="flex min-h-12 items-center underline">
-        {strings.home.changeHand}
-      </Link>
-      <SignOutButton />
+    <div className="flex flex-col gap-4">
+      <h2 className="text-xl font-semibold">{strings.home.practicesTitle}</h2>
+      <ul className="flex flex-col gap-2">
+        {(practices ?? []).map((p) => (
+          <li key={p.slug}>
+            <Link href={`/practices/${p.slug}`} className={linkClass}>
+              {p.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      {(role === "preceptor" || role === "admin") && (
+        <Link href="/preceptor" className={linkClass}>
+          {strings.home.preceptorLink}
+        </Link>
+      )}
+      {role === "admin" && (
+        <Link href="/admin" className={linkClass}>
+          {strings.home.adminLink}
+        </Link>
+      )}
+
+      <div className="flex flex-col gap-1 text-sm text-zinc-600 dark:text-zinc-400">
+        <p>{strings.home.greeting(email)}</p>
+        <p>{strings.home.dominantHand(strings.hands[dominantHand])}</p>
+      </div>
+      <div className="flex gap-3">
+        <Link href="/profile" className="flex min-h-12 items-center underline">
+          {strings.home.changeHand}
+        </Link>
+        <SignOutButton />
+      </div>
     </div>
   );
 }
