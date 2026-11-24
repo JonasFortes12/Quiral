@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiral: design mock (M1 flow)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+  Reference mock for DESIGN.md. Static HTML, not app code.
+  Tokens mirror DESIGN.md frontmatter; implementation goes through Tailwind @theme
+  (see docs/design/README.md). All numbers are illustrative.
+*/
+:root {
+  --page: #F1F5F4;
+  --surface: #FFFFFF;
+  --ink: #15302D;
+  --ink-muted: #4C625E;
+  --line: #C8D5D2;
+  --line-strong: #6F8783;
+  --drape: #1D5C57;
+  --drape-strong: #154743;
+  --drape-tint: #D5E8E4;
+  --vicryl: #6A3BA6;
+  --vicryl-tint: #EEE7F7;
+  --amber: #8A4F00;
+  --amber-tint: #FBEFD8;
+  --brick: #A1301C;
+  --brick-tint: #FBE9E5;
+  --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: var(--font); color: var(--ink);
+  background: #DCE3E1; font-size: 16px; line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- gallery chrome (documentation only) ---------- */
+.doc { max-width: 1240px; margin: 0 auto; padding: 40px 24px 80px; }
+.doc > header { max-width: 46rem; margin-bottom: 40px; }
+.doc h1.doc-title { font-size: 28px; line-height: 1.2; margin: 0 0 12px; }
+.doc p.doc-lead { margin: 0 0 8px; color: var(--ink-muted); }
+.doc h2.group { font-size: 21px; margin: 48px 0 20px; }
+.gallery { display: flex; flex-wrap: wrap; gap: 40px 32px; align-items: flex-start; }
+figure.shot { margin: 0; width: 375px; }
+figure.shot figcaption { font-size: 14px; line-height: 1.45; color: var(--ink-muted); margin-top: 12px; }
+figure.shot figcaption b { color: var(--ink); font-weight: 600; }
+figure.shot figcaption code { font-size: 13px; }
+
+/* ---------- phone frame ---------- */
+.phone {
+  width: 375px; min-height: 760px; background: var(--page);
+  border: 1px solid #B9C6C3; border-radius: 28px; overflow: hidden;
+  display: flex; flex-direction: column; position: relative;
+}
+.statusbar { height: 28px; flex: none; }
+.topbar {
+  height: 56px; flex: none; display: flex; align-items: center; padding: 0 12px;
+}
+.back {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px;
+  color: var(--drape); font-weight: 600; font-size: 16px; text-decoration: none;
+}
+.screen { flex: 1; padding: 4px 20px 32px; display: flex; flex-direction: column; gap: 32px; }
+.screen.tight { gap: 16px; }
+.actionbar {
+  flex: none; background: var(--surface); border-top: 1px solid var(--line);
+  padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 10px;
+}
+
+/* ---------- type ---------- */
+h1 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; font-weight: 700; margin: 0; }
+h2 { font-size: 21px; line-height: 1.25; font-weight: 700; margin: 0; }
+h3 { font-size: 18px; line-height: 1.3; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.muted { color: var(--ink-muted); }
+.small { font-size: 14px; line-height: 1.45; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.stack-12 { display: flex; flex-direction: column; gap: 12px; }
+.stack-16 { display: flex; flex-direction: column; gap: 16px; }
+.wordmark { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+
+/* ---------- icons ---------- */
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 20px; border-radius: var(--r-md);
+  font: 600 16px/1.3 var(--font); text-decoration: none; border: 0; width: 100%;
+}
+.btn-primary { background: var(--drape); color: #fff; }
+.btn-primary:active { background: var(--drape-strong); }
+.btn-primary[disabled] { background: var(--page); color: var(--ink-muted); }
+.btn-secondary { background: var(--surface); color: var(--drape); border: 1px solid var(--line-strong); }
+.link { color: var(--drape); text-decoration: underline; text-underline-offset: 3px;
+  font-weight: 600; min-height: 48px; display: inline-flex; align-items: center; }
+.focus-demo { outline: 3px solid var(--vicryl); outline-offset: 2px; }
+
+/* ---------- cards, lists ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; }
+.rows { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 64px; padding: 12px 16px; color: var(--ink); text-decoration: none;
+}
+.row + .row { border-top: 1px solid var(--line); }
+.row .chev { color: var(--line-strong); }
+.row-title { font-weight: 600; font-size: 17px; line-height: 1.3; }
+.tag {
+  display: inline-flex; align-items: center; border-radius: 9999px; padding: 2px 10px;
+  background: var(--page); color: var(--ink-muted); font-size: 14px; line-height: 1.45;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------- notices ---------- */
+.notice { display: flex; gap: 10px; align-items: flex-start; border-radius: var(--r-md);
+  padding: 12px 14px; font-size: 14px; line-height: 1.45; }
+.notice svg.i { margin-top: 1px; }
+.notice-info { background: var(--surface); border: 1px solid var(--line); }
+.notice-info svg.i { color: var(--drape); }
+.notice-caution { background: var(--amber-tint); }
+.notice-caution svg.i { color: var(--amber); }
+.notice-error { background: var(--brick-tint); }
+.notice-error svg.i { color: var(--brick); }
+.privacy { display: flex; gap: 8px; align-items: center; font-size: 14px; line-height: 1.45; color: var(--ink-muted); }
+.privacy svg.i { color: var(--drape); width: 18px; height: 18px; }
+
+/* ---------- inputs ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.input {
+  height: 52px; border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--surface); padding: 0 14px; display: flex; align-items: center; font-size: 16px;
+}
+.input.placeholder { color: var(--ink-muted); }
+.hint { font-size: 14px; line-height: 1.45; color: var(--ink-muted); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile {
+  min-height: 104px; border-radius: var(--r-md); background: var(--surface);
+  border: 1px solid var(--line-strong); padding: 14px; display: flex; flex-direction: column;
+  justify-content: space-between; font-weight: 600; font-size: 18px;
+}
+.tile .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); }
+.tile.selected { background: var(--drape-tint); border: 2px solid var(--drape); padding: 13px; }
+.tile.selected .radio { border-color: var(--drape); background: var(--drape);
+  box-shadow: inset 0 0 0 4px var(--drape-tint); }
+
+/* ---------- analyzer ---------- */
+.picker {
+  border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); background: var(--surface);
+  min-height: 176px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 20px; text-align: center;
+}
+.picker .big-icon { width: 32px; height: 32px; color: var(--drape); }
+.picker .pick-label { font-weight: 600; font-size: 18px; color: var(--drape); }
+.preview {
+  aspect-ratio: 9 / 12; border-radius: var(--r-lg); overflow: hidden; position: relative;
+  background: repeating-linear-gradient(135deg, #2B3B39 0 14px, #304341 14px 28px);
+  color: #D9E4E2; display: flex; align-items: flex-end; padding: 12px; font-size: 14px;
+}
+.preview.short { aspect-ratio: 16 / 10; }
+.preview span { background: rgba(21,48,45,.75); padding: 2px 8px; border-radius: 6px; }
+.progress { height: 8px; background: var(--drape-tint); border-radius: 9999px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--drape); border-radius: 9999px; }
+
+/* ---------- results ---------- */
+.status { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; line-height: 1.3; }
+.status.within { color: var(--drape); }
+.status.out { color: var(--amber); }
+.status.none { color: var(--ink-muted); }
+.value-block { display: flex; align-items: baseline; gap: 10px; }
+.value { font-size: 34px; line-height: 1.05; font-weight: 700; }
+.value-label { font-size: 14px; color: var(--ink-muted); }
+.result { display: flex; flex-direction: column; gap: 14px; }
+.result-head { display: flex; flex-direction: column; gap: 6px; }
+.tip { background: var(--amber-tint); border-radius: var(--r-md); padding: 12px 14px; font-size: 15px; line-height: 1.5; }
+.tip b { font-weight: 600; }
+.ok-note { font-size: 15px; line-height: 1.5; }
+
+/* band gauge: aria-hidden visual of values already written as text */
+.gauge { padding-top: 30px; }
+.gauge .track { position: relative; height: 12px; border-radius: var(--r-sm);
+  background: var(--page); border: 1px solid var(--line-strong); }
+.gauge .band { position: absolute; top: -1px; bottom: -1px; background: var(--drape-tint);
+  border-left: 2px solid var(--drape); border-right: 2px solid var(--drape); }
+.gauge .you { position: absolute; top: -9px; width: 3px; height: 28px; margin-left: -1.5px;
+  background: var(--vicryl); border-radius: 2px; }
+.gauge .you-label { position: absolute; top: -30px; transform: translateX(-50%);
+  background: var(--vicryl-tint); color: var(--vicryl); font-size: 13px; font-weight: 700;
+  line-height: 1; padding: 4px 7px; border-radius: 6px; white-space: nowrap; }
+.gauge .ends { display: flex; justify-content: space-between; margin-top: 8px;
+  font-size: 13px; line-height: 1.3; color: var(--ink-muted); }
+
+/* ---------- admin ---------- */
+.ref-row { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.ref-row + .ref-row { border-top: 1px solid var(--line); }
+.ref-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; font-size: 14px; }
+.ref-grid dt { color: var(--ink-muted); }
+.ref-grid dd { margin: 0; font-weight: 600; }
+dl { margin: 0; }
+.ref-pair { display: flex; flex-direction: column; }
+
+/* ---------- tokens sheet ---------- */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.swatch { background: var(--surface); border-radius: var(--r-md); border: 1px solid var(--line); overflow: hidden; font-size: 14px; }
+.swatch .chip { height: 56px; }
+.swatch div.meta { padding: 8px 10px; }
+.typesheet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; display: flex; flex-direction: column; gap: 14px; max-width: 46rem; }
+.typesheet .spec { font-size: 13px; color: var(--ink-muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: background-color .12s ease; }
+}
+</style>
+</head>
+<body>
+
+<!-- Icon set: inline SVG, 20px, 1.75 stroke, currentColor -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M8.5 13l3.5 3.5 3.5-3.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16.5v-9M8.5 11L12 7.5 15.5 11"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></symbol>
+  <symbol id="i-caution" viewBox="0 0 24 24"><path d="M12 3.8L2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.2"/><path d="M10.5 17.6h3"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.8" y="6" width="13" height="12" rx="2"/><path d="M15.8 10.2l5.4-3v9.6l-5.4-3z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11M11 10V4a1.5 1.5 0 013 0v6M14 10V5.5a1.5 1.5 0 013 0V14c0 4-2.6 7-6.5 7-2.6 0-4-1.2-5.5-3.4L3.4 14.8a1.6 1.6 0 012.6-1.8L8 15"/></symbol>
+</svg>
+
+<div class="doc">
+  <header>
+    <h1 class="doc-title">Quiral: design mock of the M1 flow</h1>
+    <p class="doc-lead">Visual reference for <code>DESIGN.md</code>. Every screen and state that exists in the code today, redrawn with the design system. Strings come from <code>lib/strings.ts</code>; criterion texts and all numbers are illustrative placeholders.</p>
+    <p class="doc-lead">Frames are 375 px wide and show the full scroll height. The white bar at the bottom of a frame is the sticky action bar.</p>
+  </header>
+
+  <!-- ===================================================== ACCESS -->
+  <h2 class="group">Access and onboarding</h2>
+  <div class="gallery">
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="screen" style="padding-top:40px">
+          <div class="stack-12">
+            <div class="wordmark">Quiral</div>
+            <p class="muted">Pratique técnicas cirúrgicas básicas no simulador e receba uma avaliação formativa e explicável da técnica das mãos. O vídeo é processado no seu celular e não sai dele.</p>
+          </div>
+          <div class="stack-16">
+            <h2>Entrar</h2>
+            <div class="field">
+              <label>E-mail institucional</label>
+              <div class="input placeholder">nome@alu.ufc.br</div>
+              <p class="hint">Use seu e-mail da UFC (alu.ufc.br, ufc.br).</p>
+            </div>
+            <div class="field">
+              <label>Senha</label>
+              <div class="input focus-demo">••••••••</div>
+            </div>
+            <div class="notice notice-error" role="alert">
+              <svg class="i"><use href="#i-error"/></svg>
+              <p>E-mail ou senha incorretos.</p>
+            </div>
+            <button class="btn btn-primary">Entrar</button>
+            <a class="link" href="#">Primeiro acesso: criar conta</a>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>/login</b>: sign-in with an error state and the Vicryl focus ring on the password field. Sign-up is the same layout with the title and button swapped.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="screen" style="padding-top:40px">
+          <div class="stack-12">
+            <h1>Mão dominante</h1>
+            <p>A avaliação compara cada mão com a referência dos preceptores. Diga qual é a sua mão dominante para que o resultado se refira à mão certa.</p>
+          </div>
+          <div class="tiles" role="radiogroup">
+            <div class="tile" role="radio" aria-checked="false"><span class="radio"></span>Esquerda</div>
+            <div class="tile selected" role="radio" aria-checked="true"><span class="radio"></span>Direita</div>
+          </div>
+          <div style="flex:1"></div>
+        </div>
+        <div class="actionbar"><button class="btn btn-primary">Salvar</button></div>
+      </div>
+      <figcaption><b>/profile</b>: onboarding and edit. Two option tiles with radio semantics; the only place the UI says left/right.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="screen" style="padding-top:28px">
+          <div class="stack-12">
+            <div class="wordmark">Quiral</div>
+            <p class="muted">Pratique técnicas cirúrgicas básicas no simulador e receba uma avaliação formativa e explicável da técnica das mãos. O vídeo é processado no seu celular e não sai dele.</p>
+          </div>
+          <section class="stack-12">
+            <h2>Práticas</h2>
+            <nav class="rows">
+              <a class="row" href="#"><span class="row-title">Sutura: nó de cirurgião com as mãos</span><svg class="i chev"><use href="#i-chev"/></svg></a>
+            </nav>
+          </section>
+          <section class="stack-12">
+            <h2>Preceptores</h2>
+            <nav class="rows">
+              <a class="row" href="#"><span>Modo preceptor: gravar referência</span><svg class="i chev"><use href="#i-chev"/></svg></a>
+              <a class="row" href="#"><span>Administração: recalcular referência</span><svg class="i chev"><use href="#i-chev"/></svg></a>
+            </nav>
+          </section>
+          <section class="stack" style="margin-top:auto">
+            <p class="small muted">Você entrou como jonas@alu.ufc.br.<br>Mão dominante: direita.</p>
+            <div style="display:flex; gap:24px">
+              <a class="link" href="#">Alterar mão dominante</a>
+              <a class="link" href="#">Sair</a>
+            </div>
+          </section>
+        </div>
+      </div>
+      <figcaption><b>/</b>: home as an admin. Students see only "Práticas" and the account block. Section title "Preceptores" is a proposed string.</figcaption>
+    </figure>
+  </div>
+
+  <!-- ===================================================== PRACTICE -->
+  <h2 class="group">Practice: criteria and analysis</h2>
+  <div class="gallery">
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Início</a></div>
+        <div class="screen">
+          <div class="stack-12">
+            <h1>Sutura: nó de cirurgião com as mãos</h1>
+            <p>Antes de gravar, veja o que será avaliado. Os mesmos critérios geram o retorno depois da análise.</p>
+          </div>
+          <section class="stack">
+            <h2>Como gravar</h2>
+            <p>Use a câmera traseira, de cima, a cerca de 30 cm do simulador. Enquadre as duas mãos inteiras e faça só o nó, 3 vezes seguidas, em 15 a 20 segundos.</p>
+          </section>
+          <section class="stack-12">
+            <h2>O que será avaliado</h2>
+            <article class="card stack">
+              <h3>Orientação da mão</h3>
+              <div class="tags"><span class="tag">Mão dominante</span><span class="tag">Texto provisório</span></div>
+              <p class="muted">Quanto a palma fica virada para baixo ou para cima durante o nó. Mostra se a mão gira como a dos preceptores.</p>
+            </article>
+            <article class="card stack">
+              <h3>Orientação da mão</h3>
+              <div class="tags"><span class="tag">Mão não dominante</span><span class="tag">Texto provisório</span></div>
+              <p class="muted">Quanto a palma fica virada para baixo ou para cima durante o nó.</p>
+            </article>
+            <article class="card stack">
+              <h3>Abertura entre polegar e indicador</h3>
+              <div class="tags"><span class="tag">Mão dominante</span><span class="tag">Texto provisório</span></div>
+              <p class="muted">Distância entre as pontas do polegar e do indicador, em proporção ao tamanho da palma.</p>
+            </article>
+            <article class="card stack">
+              <h3>Abertura entre polegar e indicador</h3>
+              <div class="tags"><span class="tag">Mão não dominante</span><span class="tag">Texto provisório</span></div>
+              <p class="muted">Distância entre as pontas do polegar e do indicador, em proporção ao tamanho da palma.</p>
+            </article>
+          </section>
+        </div>
+        <div class="actionbar">
+          <p class="privacy"><svg class="i"><use href="#i-phone"/></svg>O vídeo é analisado aqui e não sai do aparelho.</p>
+          <a class="btn btn-primary" href="#">Começar: enviar vídeo</a>
+        </div>
+      </div>
+      <figcaption><b>/practices/[slug]</b>: criteria screen. Cards come from <code>criteria</code> (same rows as the feedback). Hand shown as a tag, so labels can stay short.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Critérios</a></div>
+        <div class="screen">
+          <div class="stack-12">
+            <h1>Enviar vídeo</h1>
+            <p class="muted">Sutura: nó de cirurgião com as mãos</p>
+          </div>
+          <div class="picker">
+            <svg class="i big-icon"><use href="#i-video"/></svg>
+            <span class="pick-label">Escolher vídeo</span>
+            <p class="small muted">Escolha um vídeo gravado com o celular. Ele é analisado aqui e não sai do aparelho.</p>
+          </div>
+          <div style="flex:1"></div>
+        </div>
+        <div class="actionbar"><button class="btn btn-primary" disabled>Analisar</button></div>
+      </div>
+      <figcaption><b>/practices/[slug]/analyze</b>: idle. "Analisar" stays disabled until a file is loaded. Title "Enviar vídeo" + practice as subtitle splits <code>student.title</code>.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Critérios</a></div>
+        <div class="screen tight">
+          <div class="stack-12">
+            <h1>Enviar vídeo</h1>
+            <p class="muted">Sutura: nó de cirurgião com as mãos</p>
+          </div>
+          <div class="preview"><span>pré-visualização do vídeo, 16 s</span></div>
+          <div class="stack" role="status">
+            <div class="progress" aria-hidden="true"><div style="width:46%"></div></div>
+            <p class="small">Analisando quadro 88 de 192…</p>
+          </div>
+          <p class="privacy"><svg class="i"><use href="#i-phone"/></svg>O vídeo é analisado aqui e não sai do aparelho.</p>
+        </div>
+        <div class="actionbar"><button class="btn btn-secondary">Cancelar</button></div>
+      </div>
+      <figcaption><b>analyze</b>: running. Determinate bar + frame count; before the first frame the line reads "Preparando a análise…". The loaded state is this frame with "Trocar vídeo" + "Analisar" in the bar.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Critérios</a></div>
+        <div class="screen tight">
+          <div class="stack-12">
+            <h1>Enviar vídeo</h1>
+            <p class="muted">Sutura: nó de cirurgião com as mãos</p>
+          </div>
+          <div class="preview short"><span>pré-visualização do vídeo, 16 s</span></div>
+          <div class="notice notice-caution" role="alert" style="flex-direction:column; gap:10px; border-radius:var(--r-lg); padding:16px">
+            <div style="display:flex; gap:10px">
+              <svg class="i"><use href="#i-caution"/></svg>
+              <p style="font-weight:600; font-size:15px">Não conseguimos acompanhar suas mãos durante tempo suficiente para avaliar esta gravação.</p>
+            </div>
+            <ul style="margin:0; padding-left:30px; display:flex; flex-direction:column; gap:6px; font-size:15px">
+              <li>As mãos saíram do enquadramento. Afaste um pouco o celular ou centralize o simulador para que as duas mãos fiquem sempre visíveis.</li>
+            </ul>
+            <p style="padding-left:30px; font-size:15px">Grave de novo seguindo as dicas e escolha o novo vídeo.</p>
+          </div>
+        </div>
+        <div class="actionbar"><button class="btn btn-primary">Escolher outro vídeo</button></div>
+      </div>
+      <figcaption><b>analyze</b>: quality gate (FR-36). Caution, not error: the recording is the problem, not the student. Main cause first. The primary action replaces "escolha o novo vídeo acima" (proposed string change).</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Critérios</a></div>
+        <div class="screen tight">
+          <div class="stack-12">
+            <h1>Enviar vídeo</h1>
+            <p class="muted">Sutura: nó de cirurgião com as mãos</p>
+          </div>
+          <div class="preview short"><span>pré-visualização do vídeo, 16 s</span></div>
+          <div class="notice notice-error" role="alert">
+            <svg class="i"><use href="#i-error"/></svg>
+            <p>Não foi possível salvar o resultado. Verifique sua conexão e tente novamente.</p>
+          </div>
+        </div>
+        <div class="actionbar"><button class="btn btn-primary">Tentar novamente</button></div>
+      </div>
+      <figcaption><b>analyze</b>: submit failed. Brick, because something broke; the analysis is kept and "Tentar novamente" resubmits it. "Salvando resultado…" uses the same layout with a status line.</figcaption>
+    </figure>
+  </div>
+
+  <!-- ===================================================== RESULTS -->
+  <h2 class="group">Results</h2>
+  <div class="gallery">
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Início</a></div>
+        <div class="screen tight">
+          <div class="stack" style="margin-bottom:8px">
+            <h1>Resultado</h1>
+            <p class="muted">Sutura: nó de cirurgião com as mãos</p>
+          </div>
+          <div class="notice notice-info">
+            <svg class="i"><use href="#i-info"/></svg>
+            <p>Avaliação formativa, para apoiar o treino. Não é uma nota e não substitui o preceptor.</p>
+          </div>
+          <div class="notice notice-caution">
+            <svg class="i"><use href="#i-caution"/></svg>
+            <p>Referência preliminar: baseada em poucos preceptores. Use o resultado com cautela.</p>
+          </div>
+
+          <!-- within -->
+          <article class="card result">
+            <div class="result-head">
+              <h3>Orientação da mão</h3>
+              <div class="tags"><span class="tag">Mão dominante</span></div>
+            </div>
+            <p class="status within"><svg class="i"><use href="#i-check"/></svg>Dentro da faixa dos preceptores</p>
+            <div class="value-block"><span class="value">38°</span><span class="value-label">seu valor</span></div>
+            <div class="gauge" aria-hidden="true">
+              <div class="track">
+                <div class="band" style="left:13.33%; width:15.56%"></div>
+                <div class="you" style="left:21.11%"></div>
+                <div class="you-label" style="left:21.11%">Você</div>
+              </div>
+              <div class="ends"><span>0° palma para baixo</span><span>180° palma para cima</span></div>
+            </div>
+            <p class="small muted">Faixa dos preceptores (P10–P90): 24°&nbsp;– 52°</p>
+            <p class="muted">Quanto a palma fica virada para baixo ou para cima durante o nó.</p>
+            <p class="ok-note">Seu valor ficou dentro da faixa observada nos preceptores.</p>
+          </article>
+
+          <!-- high -->
+          <article class="card result">
+            <div class="result-head">
+              <h3>Orientação da mão</h3>
+              <div class="tags"><span class="tag">Mão não dominante</span></div>
+            </div>
+            <p class="status out"><svg class="i"><use href="#i-up"/></svg>Acima da faixa dos preceptores</p>
+            <div class="value-block"><span class="value">104°</span><span class="value-label">seu valor</span></div>
+            <div class="gauge" aria-hidden="true">
+              <div class="track">
+                <div class="band" style="left:32.22%; width:18.33%"></div>
+                <div class="you" style="left:57.78%"></div>
+                <div class="you-label" style="left:57.78%">Você</div>
+              </div>
+              <div class="ends"><span>0° palma para baixo</span><span>180° palma para cima</span></div>
+            </div>
+            <p class="small muted">Faixa dos preceptores (P10–P90): 58°&nbsp;– 91°</p>
+            <p class="muted">Quanto a palma fica virada para baixo ou para cima durante o nó.</p>
+            <div class="tip">Sua mão não dominante ficou mais virada para cima do que a dos preceptores. <b>Dica:</b> mantenha o dorso da mão mais voltado para a câmera ao segurar o fio.</div>
+          </article>
+
+          <!-- low -->
+          <article class="card result">
+            <div class="result-head">
+              <h3>Abertura entre polegar e indicador</h3>
+              <div class="tags"><span class="tag">Mão dominante</span></div>
+            </div>
+            <p class="status out"><svg class="i"><use href="#i-down"/></svg>Abaixo da faixa dos preceptores</p>
+            <div class="value-block"><span class="value">0,21</span><span class="value-label">seu valor, em palmas</span></div>
+            <div class="gauge" aria-hidden="true">
+              <div class="track">
+                <div class="band" style="left:21.21%; width:20.45%"></div>
+                <div class="you" style="left:15.91%"></div>
+                <div class="you-label" style="left:15.91%">Você</div>
+              </div>
+              <div class="ends"><span>0 dedos juntos</span><span>1,32 afastados</span></div>
+            </div>
+            <p class="small muted">Faixa dos preceptores (P10–P90): 0,28&nbsp;– 0,55</p>
+            <p class="muted">Distância entre as pontas do polegar e do indicador, em proporção ao tamanho da palma.</p>
+            <div class="tip">Seus dedos ficaram mais próximos do que os dos preceptores. <b>Dica:</b> abra um pouco mais a pinça ao passar o fio pela alça.</div>
+          </article>
+
+          <!-- within -->
+          <article class="card result">
+            <div class="result-head">
+              <h3>Abertura entre polegar e indicador</h3>
+              <div class="tags"><span class="tag">Mão não dominante</span></div>
+            </div>
+            <p class="status within"><svg class="i"><use href="#i-check"/></svg>Dentro da faixa dos preceptores</p>
+            <div class="value-block"><span class="value">0,47</span><span class="value-label">seu valor, em palmas</span></div>
+            <div class="gauge" aria-hidden="true">
+              <div class="track">
+                <div class="band" style="left:22.73%; width:24.24%"></div>
+                <div class="you" style="left:35.61%"></div>
+                <div class="you-label" style="left:35.61%">Você</div>
+              </div>
+              <div class="ends"><span>0 dedos juntos</span><span>1,32 afastados</span></div>
+            </div>
+            <p class="small muted">Faixa dos preceptores (P10–P90): 0,30&nbsp;– 0,62</p>
+            <p class="muted">Distância entre as pontas do polegar e do indicador, em proporção ao tamanho da palma.</p>
+            <p class="ok-note">Seu valor ficou dentro da faixa observada nos preceptores.</p>
+          </article>
+        </div>
+        <div class="actionbar"><a class="btn btn-primary" href="#">Fazer nova análise</a></div>
+      </div>
+      <figcaption><b>/analyses/[id]</b>: results with a preliminary reference (n_experts ≤ 5). Cards in <code>criteria.position</code> order, as implemented; FR-44 (top 3 priorities) is not designed here. "em palmas" and the gauge end labels are proposed strings.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Início</a></div>
+        <div class="screen tight">
+          <div class="stack" style="margin-bottom:8px">
+            <h1>Resultado</h1>
+            <p class="muted">Sutura: nó de cirurgião com as mãos</p>
+          </div>
+          <div class="notice notice-info">
+            <svg class="i"><use href="#i-info"/></svg>
+            <p>Avaliação formativa, para apoiar o treino. Não é uma nota e não substitui o preceptor.</p>
+          </div>
+          <div class="notice notice-caution">
+            <svg class="i"><use href="#i-caution"/></svg>
+            <p>Referência indisponível para esta versão da análise. Mostramos seus valores, sem comparação.</p>
+          </div>
+          <article class="card result">
+            <div class="result-head">
+              <h3>Orientação da mão</h3>
+              <div class="tags"><span class="tag">Mão dominante</span></div>
+            </div>
+            <p class="status none"><svg class="i"><use href="#i-dash"/></svg>Sem comparação</p>
+            <div class="value-block"><span class="value">38°</span><span class="value-label">seu valor</span></div>
+            <div class="gauge" aria-hidden="true">
+              <div class="track">
+                <div class="you" style="left:21.11%"></div>
+                <div class="you-label" style="left:21.11%">Você</div>
+              </div>
+              <div class="ends"><span>0° palma para baixo</span><span>180° palma para cima</span></div>
+            </div>
+            <p class="muted">Quanto a palma fica virada para baixo ou para cima durante o nó.</p>
+          </article>
+          <article class="card result">
+            <div class="result-head">
+              <h3>Orientação da mão</h3>
+              <div class="tags"><span class="tag">Mão não dominante</span></div>
+            </div>
+            <p class="status none"><svg class="i"><use href="#i-dash"/></svg>Sem comparação</p>
+            <p>Sem medição: a mão não foi acompanhada o suficiente.</p>
+            <p class="muted">Quanto a palma fica virada para baixo ou para cima durante o nó.</p>
+          </article>
+          <p class="small muted">Mais 2 critérios abaixo, no mesmo formato.</p>
+        </div>
+        <div class="actionbar"><a class="btn btn-primary" href="#">Fazer nova análise</a></div>
+      </div>
+      <figcaption><b>/analyses/[id]</b>: no reference for this <code>pipeline_version</code> (FR-42): gauge without band. Second card shows a criterion without a value. The last line is a mock shortcut, not UI.</figcaption>
+    </figure>
+  </div>
+
+  <!-- ===================================================== PRECEPTOR / ADMIN -->
+  <h2 class="group">Preceptor and admin</h2>
+  <div class="gallery">
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Início</a></div>
+        <div class="screen tight">
+          <div class="stack-12">
+            <h1>Modo preceptor</h1>
+            <p>Grave uma repetição de "Sutura: nó de cirurgião com as mãos" do mesmo jeito que os alunos: mesma posição do celular e enquadramento. Cada repetição entra na referência.</p>
+            <p class="small muted">Suas repetições nesta versão da análise: 3.</p>
+          </div>
+          <div class="preview short"><span>pré-visualização do vídeo, 18 s</span></div>
+          <div class="notice notice-info">
+            <svg class="i" style="color:var(--drape)"><use href="#i-check"/></svg>
+            <p>Análise concluída. As duas mãos foram acompanhadas.</p>
+          </div>
+          <p class="privacy"><svg class="i"><use href="#i-phone"/></svg>O vídeo é analisado aqui e não sai do aparelho.</p>
+        </div>
+        <div class="actionbar">
+          <button class="btn btn-primary">Salvar repetição na referência</button>
+          <button class="btn btn-secondary">Trocar vídeo</button>
+        </div>
+      </div>
+      <figcaption><b>/preceptor</b>: after an evaluable analysis, before saving. Same analyzer as students. The "Análise concluída" line is a proposed string; today the save button just appears.</figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="phone">
+        <div class="statusbar"></div>
+        <div class="topbar"><a class="back" href="#"><svg class="i"><use href="#i-back"/></svg>Início</a></div>
+        <div class="screen tight">
+          <div class="stack-12">
+            <h1>Referência dos preceptores</h1>
+            <p class="small muted">Versão da análise: poc-0.3.0.</p>
+          </div>
+          <div class="rows">
+            <div class="ref-row">
+              <h3>Orientação da mão</h3>
+              <div class="tags"><span class="tag">Mão dominante</span></div>
+              <dl class="ref-grid">
+                <div class="ref-pair"><dt>n</dt><dd>12</dd></div>
+                <div class="ref-pair"><dt>Preceptores</dt><dd>3</dd></div>
+                <div class="ref-pair"><dt>Média</dt><dd>37°</dd></div>
+                <div class="ref-pair"><dt>DP</dt><dd>11°</dd></div>
+                <div class="ref-pair" style="grid-column: span 2"><dt>P10–P90</dt><dd>24°&nbsp;– 52°</dd></div>
+              </dl>
+            </div>
+            <div class="ref-row">
+              <h3>Orientação da mão</h3>
+              <div class="tags"><span class="tag">Mão não dominante</span></div>
+              <dl class="ref-grid">
+                <div class="ref-pair"><dt>n</dt><dd>12</dd></div>
+                <div class="ref-pair"><dt>Preceptores</dt><dd>3</dd></div>
+                <div class="ref-pair"><dt>Média</dt><dd>74°</dd></div>
+                <div class="ref-pair"><dt>DP</dt><dd>13°</dd></div>
+                <div class="ref-pair" style="grid-column: span 2"><dt>P10–P90</dt><dd>58°&nbsp;– 91°</dd></div>
+              </dl>
+            </div>
+            <div class="ref-row">
+              <h3>Abertura entre polegar e indicador</h3>
+              <div class="tags"><span class="tag">Mão dominante</span></div>
+              <dl class="ref-grid">
+                <div class="ref-pair"><dt>n</dt><dd>–</dd></div>
+                <div class="ref-pair"><dt>Preceptores</dt><dd>–</dd></div>
+                <div class="ref-pair"><dt>Média</dt><dd>–</dd></div>
+                <div class="ref-pair"><dt>DP</dt><dd>–</dd></div>
+                <div class="ref-pair" style="grid-column: span 2"><dt>P10–P90</dt><dd>–</dd></div>
+              </dl>
+            </div>
+          </div>
+          <p class="small muted">Mais 1 critério abaixo, no mesmo formato.</p>
+        </div>
+        <div class="actionbar"><button class="btn btn-primary">Recalcular referência</button></div>
+      </div>
+      <figcaption><b>/admin</b>: the reference table as stacked rows (6 columns don't fit 375 px). "–" when a criterion has no reference yet. Curation (FR-75–79) will extend this page.</figcaption>
+    </figure>
+  </div>
+
+  <!-- ===================================================== TOKENS -->
+  <h2 class="group">Tokens</h2>
+  <div class="swatches">
+    <div class="swatch"><div class="chip" style="background:#1D5C57"></div><div class="meta"><b>drape</b><br>#1D5C57<br>actions, band edges</div></div>
+    <div class="swatch"><div class="chip" style="background:#154743"></div><div class="meta"><b>drape-strong</b><br>#154743<br>pressed</div></div>
+    <div class="swatch"><div class="chip" style="background:#D5E8E4"></div><div class="meta"><b>drape-tint</b><br>#D5E8E4<br>band fill</div></div>
+    <div class="swatch"><div class="chip" style="background:#6A3BA6"></div><div class="meta"><b>vicryl</b><br>#6A3BA6<br>you, focus</div></div>
+    <div class="swatch"><div class="chip" style="background:#EEE7F7"></div><div class="meta"><b>vicryl-tint</b><br>#EEE7F7</div></div>
+    <div class="swatch"><div class="chip" style="background:#8A4F00"></div><div class="meta"><b>amber</b><br>#8A4F00<br>outside band</div></div>
+    <div class="swatch"><div class="chip" style="background:#FBEFD8"></div><div class="meta"><b>amber-tint</b><br>#FBEFD8<br>caution</div></div>
+    <div class="swatch"><div class="chip" style="background:#A1301C"></div><div class="meta"><b>brick</b><br>#A1301C<br>system errors</div></div>
+    <div class="swatch"><div class="chip" style="background:#FBE9E5"></div><div class="meta"><b>brick-tint</b><br>#FBE9E5</div></div>
+    <div class="swatch"><div class="chip" style="background:#15302D"></div><div class="meta"><b>ink</b><br>#15302D<br>text</div></div>
+    <div class="swatch"><div class="chip" style="background:#4C625E"></div><div class="meta"><b>ink-muted</b><br>#4C625E</div></div>
+    <div class="swatch"><div class="chip" style="background:#6F8783"></div><div class="meta"><b>line-strong</b><br>#6F8783<br>control borders</div></div>
+    <div class="swatch"><div class="chip" style="background:#C8D5D2"></div><div class="meta"><b>line</b><br>#C8D5D2<br>hairlines</div></div>
+    <div class="swatch"><div class="chip" style="background:#F1F5F4"></div><div class="meta"><b>page</b><br>#F1F5F4</div></div>
+    <div class="swatch"><div class="chip" style="background:#FFFFFF"></div><div class="meta"><b>surface</b><br>#FFFFFF</div></div>
+  </div>
+  <div style="height:24px"></div>
+  <div class="typesheet">
+    <div><h1>Display 28 / 700</h1><p class="spec">Screen title, one per screen</p></div>
+    <div><h2>Headline 21 / 700</h2><p class="spec">Section title</p></div>
+    <div><h3>Title 18 / 600</h3><p class="spec">Card title, criterion label</p></div>
+    <div><p>Body 16 / 400. Enquadre as duas mãos inteiras, com o simulador no centro da imagem. Il1 0O rn m</p><p class="spec">Running text, max ~65 characters per line</p></div>
+    <div><p class="small">Body small 14 / 400. Faixa dos preceptores (P10–P90): 0,28&nbsp;– 0,55</p><p class="spec">Meta, notices</p></div>
+    <div><span class="value">104°</span><p class="spec">Value 34 / 700, tabular figures</p></div>
+  </div>
+</div>
+</body>
+</html>
