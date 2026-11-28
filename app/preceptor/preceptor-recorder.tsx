@@ -7,6 +7,8 @@ import type { AnalysisComputation } from "@/lib/cv/compute-analysis";
 import type { BodySide } from "@/lib/cv/types";
 import { createClient } from "@/lib/supabase/client";
 import { strings } from "@/lib/strings";
+import { Icon } from "@/components/icons";
+import { Notice } from "@/components/notice";
 
 const t = strings.preceptor;
 
@@ -49,7 +51,7 @@ export function PreceptorRecorder({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <p>{t.count(count)}</p>
       <VideoAnalyzer
         dominantHand={dominantHand}
@@ -57,24 +59,31 @@ export function PreceptorRecorder({
           setAnalysis(computed);
           setSave("idle");
         }}
-      />
+        onVideoChange={() => {
+          setAnalysis(null);
+          setSave("idle");
+        }}
+        retake={!!analysis && !analysis.quality.evaluable}
+      >
       {analysis && !analysis.quality.evaluable && <QualityGate quality={analysis.quality} />}
       {analysis?.quality.evaluable && save !== "saved" && (
         <button
           type="button"
           onClick={handleSave}
           disabled={save === "saving"}
-          className="min-h-12 rounded bg-foreground text-background disabled:opacity-50"
+          className="min-h-12 rounded-xl bg-drape font-semibold text-surface active:bg-drape-strong disabled:bg-page disabled:text-ink-muted"
         >
           {save === "saving" ? t.saving : t.save}
         </button>
       )}
-      {save === "saved" && <p role="status">✓ {t.saved}</p>}
+      {save === "saved" && <p role="status" className="flex items-center gap-2 text-sm font-semibold text-drape">
+          <Icon name="check" />
+          {t.saved}
+        </p>}
       {save === "error" && (
-        <p role="alert" className="rounded border border-red-600 p-3">
-          ⚠️ {t.saveError}
-        </p>
+        <Notice kind="error" role="alert">{t.saveError}</Notice>
       )}
+      </VideoAnalyzer>
     </div>
   );
 }

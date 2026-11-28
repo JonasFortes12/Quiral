@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
 import { strings } from "@/lib/strings";
+import { Notice } from "@/components/notice";
 
 type BodySide = Database["public"]["Enums"]["body_side"];
 
@@ -48,13 +49,14 @@ export default function ProfilePage() {
       setError(true);
       return;
     }
-    router.replace("/");
-    router.refresh();
+    // Full load, not router.replace: the client router cached "/" → redirect("/profile") from before
+    // the hand was set and would replay it, leaving this page stuck on "Salvando…".
+    window.location.replace("/");
   }
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{t.title}</h1>
+      <h1 className="text-[28px]/[1.2] font-bold tracking-[-0.01em]">{t.title}</h1>
       <p>{t.intro}</p>
       <form onSubmit={save} className="flex flex-col gap-3">
         <fieldset className="flex gap-3">
@@ -62,7 +64,7 @@ export default function ProfilePage() {
           {(["left", "right"] as const).map((side) => (
             <label
               key={side}
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded border has-[:checked]:border-2 has-[:checked]:font-semibold"
+              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface has-[:checked]:border-2 has-[:checked]:border-drape has-[:checked]:bg-drape-tint has-[:checked]:font-semibold"
             >
               <input
                 type="radio"
@@ -79,20 +81,16 @@ export default function ProfilePage() {
         <button
           type="submit"
           disabled={busy || !hand || !userId}
-          className="min-h-12 rounded bg-foreground text-background disabled:opacity-50"
+          className="min-h-12 rounded-xl bg-drape font-semibold text-surface active:bg-drape-strong disabled:bg-page disabled:text-ink-muted"
         >
           {busy ? t.saving : t.save}
         </button>
       </form>
       {missing && (
-        <p role="alert" className="rounded border border-red-600 p-3">
-          ⚠️ {t.missing}
-        </p>
+        <Notice kind="error" role="alert">{t.missing}</Notice>
       )}
       {error && (
-        <p role="alert" className="rounded border border-red-600 p-3">
-          ⚠️ {t.error}
-        </p>
+        <Notice kind="error" role="alert">{t.error}</Notice>
       )}
     </main>
   );

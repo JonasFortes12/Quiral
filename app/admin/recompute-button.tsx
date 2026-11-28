@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { strings } from "@/lib/strings";
+import { Notice } from "@/components/notice";
 
 const t = strings.admin;
 
@@ -31,14 +32,12 @@ export function RecomputeButton({ practiceId, pipelineVersion }: { practiceId: s
         type="button"
         onClick={recompute}
         disabled={busy}
-        className="min-h-12 rounded bg-foreground text-background disabled:opacity-50"
+        className="min-h-12 rounded-xl bg-drape font-semibold text-surface active:bg-drape-strong disabled:bg-page disabled:text-ink-muted"
       >
         {busy ? t.recomputing : t.recompute}
       </button>
       {failed && (
-        <p role="alert" className="rounded border border-red-600 p-3">
-          ⚠️ {t.error}
-        </p>
+        <Notice kind="error" role="alert">{t.error}</Notice>
       )}
     </>
   );

@@ -34,7 +34,7 @@ async function Criteria({ params }: Pick<PageProps<"/practices/[slug]">, "params
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{practice.title}</h1>
+      <h1 className="text-[28px]/[1.2] font-bold tracking-[-0.01em]">{practice.title}</h1>
       <p>{t.intro}</p>
 
       <section className="flex flex-col gap-2">
@@ -45,21 +45,21 @@ async function Criteria({ params }: Pick<PageProps<"/practices/[slug]">, "params
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">{t.evaluated}</h2>
         {(criteria ?? []).map((c) => (
-          <article key={c.id} className="rounded border p-3">
+          <article key={c.id} className="rounded-2xl border border-line bg-surface p-4">
             <h3 className="font-semibold">{c.label}</h3>
             <p>{c.explanation}</p>
-            {!c.texts_reviewed && <p className="mt-1 text-sm text-zinc-500">{t.draft}</p>}
+            {!c.texts_reviewed && <p className="mt-1 text-sm text-ink-muted">{t.draft}</p>}
           </article>
         ))}
       </section>
 
       <Link
         href={`/practices/${slug}/analyze`}
-        className="flex min-h-12 items-center justify-center rounded bg-foreground text-background"
+        className="flex min-h-12 items-center justify-center rounded-xl bg-drape font-semibold text-surface active:bg-drape-strong"
       >
         {t.start}
       </Link>
-      <Link href="/" className="flex min-h-12 items-center justify-center underline">
+      <Link href="/" className="flex min-h-12 items-center justify-center text-drape underline">
         {strings.common.back}
       </Link>
     </>

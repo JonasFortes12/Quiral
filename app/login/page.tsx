@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { strings } from "@/lib/strings";
+import { Notice } from "@/components/notice";
 
 const t = strings.login;
 
@@ -62,7 +63,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{t.title[mode]}</h1>
+      <h1 className="text-[28px]/[1.2] font-bold tracking-[-0.01em]">{t.title[mode]}</h1>
 
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label htmlFor="email" className="font-medium">
@@ -76,10 +77,10 @@ export default function LoginPage() {
           autoComplete="email"
           inputMode="email"
           aria-describedby="email-hint"
-          className="min-h-12 rounded border px-3"
+          className="min-h-12 rounded-xl border border-line-strong bg-surface px-3"
         />
         {domainList && (
-          <p id="email-hint" className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p id="email-hint" className="text-sm text-ink-muted">
             {t.emailHint(domainList)}
           </p>
         )}
@@ -95,10 +96,10 @@ export default function LoginPage() {
           minLength={MIN_PASSWORD_LENGTH}
           autoComplete={mode === "signIn" ? "current-password" : "new-password"}
           aria-describedby={mode === "signUp" ? "password-hint" : undefined}
-          className="min-h-12 rounded border px-3"
+          className="min-h-12 rounded-xl border border-line-strong bg-surface px-3"
         />
         {mode === "signUp" && (
-          <p id="password-hint" className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p id="password-hint" className="text-sm text-ink-muted">
             {t.passwordHint(MIN_PASSWORD_LENGTH)}
           </p>
         )}
@@ -106,7 +107,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={busy}
-          className="min-h-12 rounded bg-foreground text-background disabled:opacity-50"
+          className="min-h-12 rounded-xl bg-drape font-semibold text-surface active:bg-drape-strong disabled:bg-page disabled:text-ink-muted"
         >
           {busy ? t.busy : t.submit[mode]}
         </button>
@@ -114,7 +115,7 @@ export default function LoginPage() {
 
       <button
         type="button"
-        className="min-h-12 underline"
+        className="min-h-12 text-drape underline"
         onClick={() => {
           setMode(mode === "signIn" ? "signUp" : "signIn");
           setError(null);
@@ -124,9 +125,7 @@ export default function LoginPage() {
       </button>
 
       {error && (
-        <p role="alert" className="rounded border border-red-600 p-3">
-          ⚠️ {error}
-        </p>
+        <Notice kind="error" role="alert">{error}</Notice>
       )}
     </main>
   );

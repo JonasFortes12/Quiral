@@ -8,6 +8,7 @@ import type { AnalysisComputation } from "@/lib/cv/compute-analysis";
 import type { BodySide } from "@/lib/cv/types";
 import { createClient } from "@/lib/supabase/client";
 import { strings } from "@/lib/strings";
+import { Icon } from "@/components/icons";
 
 const t = strings.student;
 
@@ -25,6 +26,7 @@ export function StudentAnalysis({
   const [failed, setFailed] = useState(false);
 
   async function submit(computed: AnalysisComputation) {
+    if (submitting) return; // a second tap must not create a second analysis row
     setSubmitting(true);
     setFailed(false);
     // Only metrics leave the device: never the video (FR-37). Classification runs server-side.
@@ -52,18 +54,36 @@ export function StudentAnalysis({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <VideoAnalyzer dominantHand={dominantHand} onAnalyzed={onAnalyzed} />
+    <div className="flex flex-1 flex-col gap-4">
+      <VideoAnalyzer
+        dominantHand={dominantHand}
+        onAnalyzed={onAnalyzed}
+        onVideoChange={() => {
+          setAnalysis(null);
+          setFailed(false);
+        }}
+        retake={!!analysis && !analysis.quality.evaluable}
+        busy={submitting}
+      >
       {analysis && !analysis.quality.evaluable && <QualityGate quality={analysis.quality} />}
       {submitting && <p role="status">{t.submitting}</p>}
       {failed && analysis && (
-        <div role="alert" className="flex flex-col gap-2 rounded border border-red-600 p-3">
-          <p>⚠️ {t.submitError}</p>
-          <button type="button" onClick={() => submit(analysis)} className="min-h-12 rounded border">
+        <div role="alert" className="flex flex-col gap-2 rounded-2xl bg-brick-tint p-4">
+          <p className="flex items-start gap-2">
+            <Icon name="error" className="mt-0.5 text-brick" />
+            {t.submitError}
+          </p>
+          <button
+            type="button"
+            onClick={() => submit(analysis)}
+            disabled={submitting}
+            className="h-[52px] rounded-xl border border-line-strong bg-surface font-semibold text-drape disabled:bg-page disabled:text-ink-muted"
+          >
             {t.retry}
           </button>
         </div>
       )}
+      </VideoAnalyzer>
     </div>
   );
 }

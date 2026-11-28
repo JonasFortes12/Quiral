@@ -12,12 +12,12 @@ const t = strings.admin;
 export default function AdminPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{t.title}</h1>
+      <h1 className="text-[28px]/[1.2] font-bold tracking-[-0.01em]">{t.title}</h1>
       <p>{t.intro(PIPELINE_VERSION)}</p>
       <Suspense fallback={<p>{strings.home.loading}</p>}>
         <Admin />
       </Suspense>
-      <Link href="/" className="flex min-h-12 items-center justify-center underline">
+      <Link href="/" className="flex min-h-12 items-center justify-center text-drape underline">
         {strings.common.back}
       </Link>
     </main>

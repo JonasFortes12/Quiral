@@ -15,11 +15,15 @@ export const strings = {
     signOut: "Sair",
     loading: "Carregando…",
     practicesTitle: "Práticas",
+    practicesEmpty: "Nenhuma prática disponível ainda.",
+    preceptorsTitle: "Preceptores",
     preceptorLink: "Modo preceptor: gravar referência",
     adminLink: "Administração: recalcular referência",
   },
   common: {
     back: "Voltar ao início",
+    home: "Início",
+    criteria: "Critérios",
     noAccess: "Esta área é restrita.",
   },
   criteria: {
@@ -33,15 +37,21 @@ export const strings = {
   analyzer: {
     pickVideo: "Vídeo da prática",
     pickHint: "Escolha um vídeo gravado com o celular. Ele é analisado aqui e não sai do aparelho.",
+    pickCta: "Escolher vídeo",
+    swap: "Trocar vídeo",
+    retake: "Escolher outro vídeo",
+    privacy: "O vídeo é analisado aqui e não sai do aparelho.",
+    pickFirst: "Escolha um vídeo para começar.",
     analyze: "Analisar",
     cancel: "Cancelar",
+    running: "Analisando o vídeo…",
     loadingModel: "Preparando a análise…",
     progress: (done: number, total: number) => `Analisando quadro ${done} de ${total}…`,
     cancelled: "Análise cancelada.",
     error: "Não foi possível analisar este vídeo. Tente outro arquivo.",
   },
   student: {
-    title: (practice: string) => `Enviar vídeo: ${practice}`,
+    title: "Analisar vídeo",
     submitting: "Salvando resultado…",
     submitError: "Não foi possível salvar o resultado. Verifique sua conexão e tente novamente.",
     retry: "Tentar novamente",
@@ -50,22 +60,41 @@ export const strings = {
     title: "Resultado",
     disclaimer:
       "Avaliação formativa, para apoiar o treino. Não é uma nota e não substitui o preceptor.",
-    preliminary:
-      "Referência preliminar: baseada em poucos preceptores. Use o resultado com cautela.",
     noReference:
       "Referência indisponível para esta versão da análise. Mostramos seus valores, sem comparação.",
-    yourValue: "Seu valor",
     band: "Faixa dos preceptores (P10–P90)",
     noValue: "Sem medição: a mão não foi acompanhada o suficiente.",
     status: {
-      low: "▼ Abaixo da faixa dos preceptores",
-      within: "✓ Dentro da faixa dos preceptores",
-      high: "▲ Acima da faixa dos preceptores",
-      none: "– Sem comparação",
+      low: "Abaixo da faixa dos preceptores",
+      within: "Dentro da faixa dos preceptores",
+      high: "Acima da faixa dos preceptores",
+      none: "Sem comparação",
     },
+    you: "Você",
+    valueLabel: "seu valor",
+    tipPrefix: "Dica:",
+    hand: { dominant: "Mão dominante", non_dominant: "Mão não dominante" },
+    priorities: "Para ajustar primeiro",
+    others: "Demais critérios",
+    all: "Critérios avaliados",
+    summaryAdjust: "Comece pelo que está fora da faixa. Abaixo ficam os critérios dentro da faixa.",
+    summaryWithin:
+      "Todos os critérios ficaram dentro da faixa dos preceptores. Isso mostra proximidade com a referência, não garante a técnica correta.",
+    preliminaryWithDisclaimer:
+      "Avaliação formativa, para apoiar o treino. Não é uma nota e não substitui o preceptor. A referência é preliminar, baseada em poucos preceptores: use o resultado com cautela.",
+    howToRead: "Como ler a faixa",
+    howToReadBody:
+      "A faixa verde mostra onde ficou a maior parte (80%) das repetições dos preceptores. A marca violeta é o seu valor.",
+    noGuidance: "Ainda não há orientação escrita para este critério.",
+    gaugeFar: (max: string) => `${max} afastados`,
     withinFeedback: "Seu valor ficou dentro da faixa observada nos preceptores.",
     newAnalysis: "Fazer nova análise",
     notFound: "Resultado não encontrado.",
+    loadError: "Não foi possível carregar o resultado. Verifique a conexão e tente novamente.",
+    referenceError:
+      "Não foi possível carregar a referência dos preceptores. Seus valores aparecem sem comparação; tente novamente.",
+    empty: "Esta análise ainda não tem resultados para mostrar.",
+    retry: "Tentar novamente",
   },
   preceptor: {
     title: "Modo preceptor",
@@ -118,7 +147,7 @@ export const strings = {
   quality: {
     notEvaluable:
       "Não conseguimos acompanhar suas mãos durante tempo suficiente para avaliar esta gravação.",
-    retakeHint: "Grave de novo seguindo as dicas e escolha o novo vídeo acima.",
+    retakeHint: "Grave de novo seguindo as dicas e escolha o novo vídeo.",
     tips: {
       hand_not_found:
         "Uma das mãos não apareceu no vídeo. Enquadre as duas mãos inteiras, com o simulador no centro da imagem.",

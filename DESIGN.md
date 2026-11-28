@@ -234,7 +234,7 @@ Flat, tonal layering. Depth is expressed only by surface color: page tint (`#F1F
 
 Calm, wide, unmistakable.
 
-- **Primary:** drape fill, white label, 52 px tall, full width inside the column or the sticky bar. Pressed: drape strong. Disabled: page fill, ink-muted label, no border (with a reason shown nearby when it is not obvious).
+- **Primary:** drape fill, white label, 52 px tall, full width inside the column or the sticky bar. Pressed: drape strong. Disabled: page fill, 1 px line-strong border, ink-muted label (a borderless page fill vanishes on the white action bar), with a reason shown nearby when it is not obvious ("Escolha um vídeo para começar.").
 - **Secondary:** white fill, 1 px line-strong border, drape label. Used for "Cancelar", "Tentar novamente", "Trocar vídeo".
 - **Text link:** drape, underlined, min 48 px tall hit area. Used for back navigation alternatives and "Sair".
 - Labels say what happens: "Analisar", "Salvar repetição na referência", "Fazer nova análise". No trailing arrows.
@@ -277,7 +277,7 @@ The visual proof of explainability. It never replaces the text values; it is `ar
 
 Order, top to bottom:
 
-1. Criterion label (title) and hand tag.
+1. Criterion label (title) with the hand ("Mão dominante" / "Mão não dominante") as a drape second line of the same `h3`.
 2. Status line: icon + text, colored by status.
 3. Value (value style) with the "seu valor" label.
 4. Band gauge.
