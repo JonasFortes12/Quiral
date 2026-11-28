@@ -34,21 +34,34 @@ const WRIST = 0;
 
 /**
  * Maps MediaPipe hands to dominant/non-dominant for a whole recording.
- *
- * Per-frame labels are trusted when they are consistent. When both hands come
- * with the same label (observed in real videos), the side is decided by which
- * assignment keeps each wrist closest to its last known position. Pure function:
- * frames must be in chronological order.
+ * Pure function: frames must be in chronological order. See `createHandAssigner`.
  */
 export function assignHands(
   frames: readonly RawFrame[],
   options: AssignHandsOptions,
 ): AssignHandsResult {
+  const assigner = createHandAssigner(options);
+  return { frames: frames.map((frame) => assigner.push(frame)), stats: assigner.stats };
+}
+
+export type HandAssigner = {
+  /** Assigns one frame; frames must be pushed in chronological order. */
+  push: (frame: RawFrame) => FrameResult;
+  readonly stats: AssignHandsStats;
+};
+
+/**
+ * Incremental hand assignment, so a live view can label each frame as it arrives.
+ *
+ * Per-frame labels are trusted when they are consistent. When both hands come
+ * with the same label (observed in real videos), the side is decided by which
+ * assignment keeps each wrist closest to its last known position.
+ */
+export function createHandAssigner(options: AssignHandsOptions): HandAssigner {
   const lastWrist: Partial<Record<BodySide, Point2D>> = {};
   const stats: AssignHandsStats = { conflicts: 0, resolvedByTracking: 0, resolvedByScore: 0 };
-  const out: FrameResult[] = [];
 
-  for (const frame of frames) {
+  function push(frame: RawFrame): FrameResult {
     const { sides, resolution } = resolveSides(frame.hands, options.mirrored, lastWrist);
 
     if (resolution !== "labels") {
@@ -73,10 +86,10 @@ export function assignHands(
     }
     // Deterministic order: dominant first.
     hands.sort((a, b) => handOrder(a.hand) - handOrder(b.hand));
-    out.push({ tMs: frame.timestampMs, hands });
+    return { tMs: frame.timestampMs, hands };
   }
 
-  return { frames: out, stats };
+  return { push, stats };
 }
 
 export function sideToHand(side: BodySide, dominantHand: BodySide): Hand {

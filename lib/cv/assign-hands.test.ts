@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignHands, imageChirality, type RawFrame } from "./assign-hands";
+import { assignHands, createHandAssigner, imageChirality, type RawFrame } from "./assign-hands";
 import type { MediaPipeHandedness, RawHand } from "./worker-protocol";
 
 /** Synthetic hand: all 21 points at the wrist position is enough for side assignment. */
@@ -118,5 +118,21 @@ describe("imageChirality", () => {
   it("flips when the image is mirrored", () => {
     expect(imageChirality("dominant", { dominantHand: "right", mirrored: true })).toBe("left");
     expect(imageChirality("non_dominant", { dominantHand: "right", mirrored: true })).toBe("right");
+  });
+});
+
+describe("createHandAssigner", () => {
+  it("pushing frame by frame gives the same result as assignHands", () => {
+    const frames = [
+      frame(0, hand("Left", 0.3), hand("Right", 0.7)),
+      frame(83, hand("Right", 0.32), hand("Right", 0.69)), // conflict → tracking
+      frame(166),
+      frame(250, hand("Right", 0.7, 0.8)),
+    ];
+    const batch = assignHands(frames, rightHanded);
+    const assigner = createHandAssigner(rightHanded);
+    expect(frames.map((f) => assigner.push(f))).toEqual(batch.frames);
+    expect(assigner.stats).toEqual(batch.stats);
+    expect(batch.stats.resolvedByTracking).toBe(1);
   });
 });

@@ -20,10 +20,12 @@ type AnalyzeOptions = {
   fps: number;
   signal: AbortSignal;
   onProgress: (progress: AnalysisProgress) => void;
+  /** Each frame result as soon as the worker returns it (live view). */
+  onFrame?: (frame: WorkerFrameResult) => void;
 };
 
 export async function analyzeVideo(opts: AnalyzeOptions): Promise<VideoAnalysisResult> {
-  const { video, durationS, fps, signal, onProgress } = opts;
+  const { video, durationS, fps, signal, onProgress, onFrame } = opts;
   // Fresh worker per analysis: VIDEO-mode tracking state must not leak between videos.
   const client = new HandWorkerClient();
   // Terminating rejects the in-flight request at once, so cancel takes effect immediately.
@@ -44,7 +46,13 @@ export async function analyzeVideo(opts: AnalyzeOptions): Promise<VideoAnalysisR
       const grabStartedAt = performance.now();
       const bitmap = await grabFrameAt(video, sample.timeS);
       grabMs += performance.now() - grabStartedAt;
-      frames.push(await client.detect(sample.index, sample.timestampMs, bitmap));
+      const frame = await client.detect(sample.index, sample.timestampMs, bitmap);
+      frames.push(frame);
+      try {
+        onFrame?.(frame);
+      } catch {
+        // Display only: a live-view bug must never cost the analysis.
+      }
       onProgress({ done: frames.length, total: samples.length });
     }
 

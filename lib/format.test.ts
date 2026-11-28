@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gaugeEnds, gaugeLayout } from "@/lib/format";
+import { formatValue, gaugeEnds, gaugeLayout } from "@/lib/format";
 
 describe("gaugeLayout", () => {
   it("places orientation on a fixed 0–180 domain", () => {
@@ -22,5 +22,11 @@ describe("gaugeLayout", () => {
     const { max } = gaugeLayout("thumb_index_dist", 0.4, { p10: 0.2, p90: 0.6 });
     expect(gaugeEnds("thumb_index_dist", max).end).toBe("1,32 afastados");
     expect(gaugeEnds("hand_orientation", 180).end).toBe("180° palma para cima");
+  });
+});
+
+describe("formatValue", () => {
+  it("has no trailing space for a unitless value", () => {
+    expect(formatValue("thumb_index_dist", 0.214, "")).toBe("0,21");
   });
 });

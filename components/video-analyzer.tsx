@@ -2,15 +2,43 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { analyzeVideo } from "@/lib/cv/analyze-video";
+import { createHandAssigner } from "@/lib/cv/assign-hands";
 import { computeAnalysis, type AnalysisComputation } from "@/lib/cv/compute-analysis";
+import { contentRect, drawHands, liveReadings, type LiveReadings } from "@/lib/cv/overlay";
 import { ANALYSIS_FPS } from "@/lib/cv/pipeline-version";
 import type { BodySide } from "@/lib/cv/types";
 import { loadVideoFile, type LoadedVideo } from "@/lib/cv/video-frames";
 import { strings } from "@/lib/strings";
 import { Icon } from "@/components/icons";
 import { Notice } from "@/components/notice";
+import { LiveReadingsTable } from "@/components/live-readings";
 
 const t = strings.analyzer;
+
+// shortcut: uploads from the rear camera (capture protocol) are not mirrored; add a
+// setting when in-app front-camera recording lands.
+const MIRRORED = false;
+
+/** Redraws the skeleton for the canvas's current CSS size (sharp at any DPR); clears it when there is nothing to draw. */
+function paintOverlay(
+  canvas: HTMLCanvasElement | null,
+  video: HTMLVideoElement | null,
+  readings: LiveReadings | null,
+) {
+  if (!canvas || !video) return;
+  const { width, height } = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  // Setting the size also clears the canvas.
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !readings || !video.videoWidth || !width || !height) return;
+  ctx.scale(dpr, dpr);
+  drawHands(ctx, readings, contentRect(width, height, video.videoWidth, video.videoHeight), MIRRORED, {
+    dominant: t.live.dominantShort,
+    nonDominant: t.live.nonDominantShort,
+  });
+}
 
 type State =
   | { kind: "idle" }
@@ -46,6 +74,10 @@ export function VideoAnalyzer({
   const videoRef = useRef<HTMLVideoElement>(null);
   const loadedRef = useRef<LoadedVideo | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const lastReadingsRef = useRef<LiveReadings | null>(null);
+  const [readings, setReadings] = useState<LiveReadings | null>(null);
 
   useEffect(
     () => () => {
@@ -55,6 +87,23 @@ export function VideoAnalyzer({
     [],
   );
 
+  // The stage changes size when the analysis starts and ends (and on rotation): redraw the last frame.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const observer = new ResizeObserver(() =>
+      paintOverlay(canvasRef.current, videoRef.current, lastReadingsRef.current),
+    );
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
+  function showReadings(next: LiveReadings | null) {
+    lastReadingsRef.current = next;
+    setReadings(next);
+    paintOverlay(canvasRef.current, videoRef.current, next);
+  }
+
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // Clear the input so picking the same file again (e.g. after an error) still fires `change`.
@@ -63,6 +112,7 @@ export function VideoAnalyzer({
     if (!file || !video) return;
     loadedRef.current?.release();
     loadedRef.current = null;
+    showReadings(null);
     onVideoChange?.();
     try {
       loadedRef.current = await loadVideoFile(video, file);
@@ -78,7 +128,11 @@ export function VideoAnalyzer({
     if (!video || !loaded || abortRef.current) return; // already running
     const controller = new AbortController();
     abortRef.current = controller;
+    showReadings(null);
     setState({ kind: "running", done: 0, total: 0 });
+    const assignOptions = { dominantHand, mirrored: MIRRORED };
+    // Own assigner: the live view never feeds the pipeline, computeAnalysis re-assigns all frames.
+    const assigner = createHandAssigner(assignOptions);
     try {
       const result = await analyzeVideo({
         video,
@@ -86,14 +140,13 @@ export function VideoAnalyzer({
         fps: ANALYSIS_FPS,
         signal: controller.signal,
         onProgress: ({ done, total }) => setState({ kind: "running", done, total }),
+        onFrame: (frame) => showReadings(liveReadings(assigner.push(frame), assignOptions)),
       });
       setState({ kind: "loaded" });
       onAnalyzed(
         computeAnalysis(result.frames, {
           dominantHand,
-          // shortcut: uploads from the rear camera (capture protocol) are not mirrored; add a
-          // setting when in-app front-camera recording lands.
-          mirrored: false,
+          mirrored: MIRRORED,
           fps: result.fps,
           durationMs: loaded.durationS * 1000,
         }),
@@ -124,17 +177,26 @@ export function VideoAnalyzer({
         className="peer sr-only"
       />
       {/* Must stay mounted: some browsers do not decode frames of detached videos. */}
-      <video
-        ref={videoRef}
+      <div
+        ref={stageRef}
         aria-hidden={!hasVideo}
         className={
-          hasVideo
-            ? "max-h-64 w-full rounded-2xl bg-black object-contain"
-            : "pointer-events-none absolute size-px opacity-0"
+          !hasVideo
+            ? "pointer-events-none absolute size-px opacity-0"
+            : running
+              ? // shortcut: fixed offset for top bar + header + readings + sticky bar; retune if those change.
+                "relative h-[max(180px,calc(100dvh-32rem))]"
+              : "relative"
         }
-        muted
-        playsInline
-      />
+      >
+        <video
+          ref={videoRef}
+          className={`block w-full rounded-2xl bg-black object-contain ${running ? "h-full" : "max-h-64"}`}
+          muted
+          playsInline
+        />
+        <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
+      </div>
 
       {!hasVideo && (
         <label
@@ -156,32 +218,13 @@ export function VideoAnalyzer({
           {t.swap}
         </label>
       )}
-      {/* Progress (DESIGN.md): 8 px bar, determinate once the frame total is known. Screen readers hear one
-          stable phrase; the fast-changing frame count and the bar are visual only. */}
-      <div className="flex flex-col gap-2">
-        {progress && (
-          <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-drape-tint">
-            {progress.total === 0 ? (
-              <div className="h-full w-2/5 rounded-full bg-drape motion-safe:animate-bar-slide" />
-            ) : (
-              <div
-                className="h-full rounded-full bg-drape transition-[width] duration-200 motion-reduce:transition-none"
-                style={{ width: `${Math.min(100, (progress.done / progress.total) * 100)}%` }}
-              />
-            )}
-          </div>
-        )}
-        <p role="status" aria-live="polite" className={progress ? "text-sm" : undefined}>
-          {progress && <span className="sr-only">{t.running}</span>}
-          {progress && (
-            <span aria-hidden="true">
-              {progress.total === 0 ? t.loadingModel : t.progress(progress.done, progress.total)}
-            </span>
-          )}
-          {state.kind === "cancelled" && t.cancelled}
-        </p>
-      </div>
-      {hasVideo && (
+      {running && <LiveReadingsTable readings={readings} />}
+      {/* The only announcement while running: one stable phrase. Frame count, bar and readings are visual only. */}
+      <p role="status" aria-live="polite" className={state.kind === "cancelled" ? undefined : "sr-only"}>
+        {running && t.running}
+        {state.kind === "cancelled" && t.cancelled}
+      </p>
+      {hasVideo && !running && (
         <p id="video-hint" className="flex items-start gap-2 text-sm text-ink-muted">
           <Icon name="phone" className="mt-px text-drape" />
           {t.privacy}
@@ -193,6 +236,28 @@ export function VideoAnalyzer({
       {/* Sticky action bar (DESIGN.md): bleeds to the column edges, pinned to the bottom of the screen. */}
       <div className="sticky bottom-0 mt-auto -mx-5 border-t border-line bg-surface px-5 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
         {state.kind === "idle" && <p className="pb-2 text-center text-sm text-ink-muted">{t.pickFirst}</p>}
+        {progress && (
+          <div aria-hidden="true" className="flex flex-col gap-2 pb-2">
+            {/* Progress (DESIGN.md): 8 px bar, determinate once the frame total is known. */}
+            <div className="h-2 overflow-hidden rounded-full bg-drape-tint">
+              {progress.total === 0 ? (
+                <div className="h-full w-2/5 rounded-full bg-drape motion-safe:animate-bar-slide" />
+              ) : (
+                <div
+                  className="h-full rounded-full bg-drape transition-[width] duration-200 motion-reduce:transition-none"
+                  style={{ width: `${Math.min(100, (progress.done / progress.total) * 100)}%` }}
+                />
+              )}
+            </div>
+            <p className="flex justify-between gap-2 text-sm tabular-nums">
+              <span>{progress.total === 0 ? t.loadingModel : t.live.frame(progress.done, progress.total)}</span>
+              <span className="flex items-center gap-1 text-ink-muted">
+                <Icon name="phone" className="text-drape" />
+                {t.live.onDevice}
+              </span>
+            </p>
+          </div>
+        )}
         {running ? (
           <button
             type="button"

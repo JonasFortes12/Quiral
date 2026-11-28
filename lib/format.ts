@@ -45,5 +45,6 @@ export function formatValue(metric: MetricKey, value: number, unit: string): str
     minimumFractionDigits: DECIMALS[metric],
     maximumFractionDigits: DECIMALS[metric],
   });
-  return unit === "°" ? `${n}°` : `${n} ${unit}`;
+  if (unit === "°") return `${n}°`;
+  return unit ? `${n} ${unit}` : n;
 }

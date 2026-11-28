@@ -287,7 +287,13 @@ Order, top to bottom:
 
 ### Analysis progress
 
-Video preview on top (16:9 or the video's ratio, 16 px radius), then a determinate progress bar (8 px, full radius, drape on page), the frame count line from `strings.analyzer.progress`, and "Cancelar" as the secondary button in the sticky bar. Before the first frame: "Preparando a análise…" with an indeterminate bar (static under reduced motion).
+Video preview on top (16:9 or the video's ratio, 16 px radius). Before the first frame: "Preparando a análise…" with an indeterminate bar (static under reduced motion).
+
+While the analysis runs (live view, mock: `docs/design/live-analysis-concepts.html`, Concept A):
+
+- **Stage:** the video grows to fill the space above the readings (min 180 px) and a canvas draws what the algorithm sees. Both hands in Vicryl: dominant solid lines and solid joints, non-dominant dashed lines (6/5) and hollow joints; every stroke has a white under-stroke so it reads on any video. The thumb tip–index tip segment is thicker. White, fully rounded pills (14 px bold Vicryl) show "D · 34°" / "ND · 131°" beside the wrist and the thumb–index distance above the segment. The last frame stays drawn after the run ends.
+- **Readings card:** "Leitura do quadro. O resultado usa o vídeo inteiro." then a two-row table (D, ND): an empty orientation track (the band gauge track, no band) with the mark (dominant 3 px solid, non-dominant hollow), the angle, and the thumb–index distance. Anchors "0° baixo" / "180° cima" once under both tracks. A missing hand: dashed empty track and "não detectada", never a frozen value. Raw per-frame values; the mark jumps per frame, no transition. `aria-hidden`: the only announcement is the stable "Analisando o vídeo…".
+- **Sticky bar:** 8 px determinate bar, "Quadro N de M" with the phone icon and "No aparelho" (the short privacy line, only while running), then "Cancelar".
 
 ## Do's and Don'ts
 

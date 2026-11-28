@@ -6,6 +6,7 @@ How the UI of Quiral is designed and where each decision lives.
 |---|---|---|
 | `/PRODUCT.md` | Users, purpose, constraints, principles. Impeccable schema 1. | Impeccable (every command), people |
 | `/DESIGN.md` | Visual system: tokens (frontmatter), colors, type, layout, components, do's and don'ts. Impeccable format. | Impeccable, people |
+| `docs/design/live-analysis-concepts.html` | Live analysis view: Concept A (shipped) in three states, Concept B (rejected) for the record. | People (visual reference) |
 | `docs/design/mock.html` | Static mock of every screen and state implemented in M1, drawn with the system. Open it in a browser. | People (visual reference) |
 | `docs/design/README.md` | This file: screen inventory, implementation mapping, process for new features. | People |
 
@@ -21,7 +22,7 @@ Every implemented route, the states it must design for, and the components it us
 | `/profile` | Dominant hand (onboarding and edit) | empty, selected, saving, error, profile missing | option tiles, primary button (sticky), system-error notice |
 | `/` | Home | student, preceptor, admin (role sections), loading | list rows, account block, text links |
 | `/practices/[slug]` | Criteria | texts reviewed / provisional, not found | top bar, criterion card, tag, privacy line, primary button (sticky) |
-| `/practices/[slug]/analyze` | Choose and analyze video | idle, loaded, preparing model, running, cancelled, file error, quality gate, submitting, submit error | file picker, video preview, progress bar, caution notice, system-error notice, primary/secondary buttons (sticky) |
+| `/practices/[slug]/analyze` | Choose and analyze video | idle, loaded, preparing model, running (live skeleton + readings, hand not detected), cancelled, file error, quality gate, submitting, submit error | file picker, video preview, progress bar, caution notice, system-error notice, primary/secondary buttons (sticky) |
 | `/analyses/[id]` | Results | within / low / high / no comparison per criterion, no value, preliminary reference, no reference, not found | info notice, caution notice, result card, band gauge, tag, primary button (sticky) |
 | `/preceptor` | Preceptor mode | idle, analyzed (evaluable), quality gate, saving, saved, save error | same analyzer as students, primary button (sticky), info notice |
 | `/admin` | Reference for current `pipeline_version` | with reference, criterion without reference, recomputing, error | stacked reference rows, primary button (sticky) |

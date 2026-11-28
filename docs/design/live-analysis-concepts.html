@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiral: análise ao vivo (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --page:#F1F5F4; --surface:#FFFFFF; --ink:#15302D; --ink-muted:#4C625E; --line:#C8D5D2;
+  --line-strong:#6F8783; --drape:#1D5C57; --drape-strong:#154743; --drape-tint:#D5E8E4;
+  --vicryl:#6A3BA6; --vicryl-tint:#EEE7F7; --amber:#8A4F00; --amber-tint:#FBEFD8;
+  --font:"Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+* { box-sizing:border-box; }
+body { margin:0; font-family:var(--font); color:var(--ink); background:#DCE3E1; font-size:16px; line-height:1.5; font-variant-numeric:tabular-nums; }
+::selection { background:var(--vicryl-tint); color:var(--ink); }
+.doc { max-width:1400px; margin:0 auto; padding:40px 24px 80px; }
+.doc h1.t { font-size:28px; line-height:1.2; margin:0 0 8px; }
+.doc p.lead { margin:0 0 4px; color:var(--ink-muted); max-width:70ch; }
+.doc h2.g { font-size:21px; margin:40px 0 16px; }
+.gallery { display:flex; flex-wrap:wrap; gap:40px 32px; align-items:flex-start; }
+figure { margin:0; width:375px; }
+figcaption { font-size:14px; line-height:1.45; color:var(--ink-muted); margin-top:12px; }
+figcaption b { color:var(--ink); }
+
+.phone { width:375px; height:740px; background:var(--page); border:1px solid #B9C6C3; border-radius:28px; overflow:hidden; display:flex; flex-direction:column; }
+.statusbar { height:24px; flex:none; }
+.topbar { height:56px; flex:none; display:flex; align-items:center; padding:0 12px; }
+.back { display:inline-flex; align-items:center; gap:4px; min-height:48px; padding:0 8px; color:var(--drape); font-weight:600; }
+.screen { flex:1; min-height:0; overflow:hidden; padding:0 20px 16px; display:flex; flex-direction:column; gap:16px; }
+h1 { font-size:28px; line-height:1.2; letter-spacing:-0.01em; margin:0; }
+p { margin:0; }
+.muted { color:var(--ink-muted); }
+.small { font-size:14px; line-height:1.45; }
+svg.i { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+
+.actionbar { flex:none; background:var(--surface); border-top:1px solid var(--line); padding:12px 20px 20px; display:flex; flex-direction:column; gap:8px; }
+.progress { height:8px; background:var(--drape-tint); border-radius:9999px; overflow:hidden; }
+.progress > div { height:100%; background:var(--drape); border-radius:9999px; }
+.btn { display:flex; align-items:center; justify-content:center; min-height:52px; border-radius:12px; font:600 16px/1.3 var(--font); width:100%; }
+.btn-secondary { background:var(--surface); color:var(--drape); border:1px solid var(--line-strong); }
+
+/* video stage */
+.stage { position:relative; flex:1 1 0; min-height:180px; border-radius:16px; overflow:hidden; background:#000; }
+.stage svg.frame { display:block; width:100%; height:100%; }
+
+/* readings */
+.readings { flex:none; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
+.r-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.r-title { font-weight:600; font-size:14px; line-height:1.3; }
+.r-sub { font-size:14px; color:var(--ink-muted); }
+.metric-label { font-weight:600; font-size:14px; line-height:1.3; }
+.hr { height:1px; background:var(--line); }
+
+.trow { display:grid; grid-template-columns:28px 1fr 52px; align-items:center; gap:8px; min-height:28px; }
+.hand-key { font-size:14px; font-weight:700; color:var(--vicryl); display:flex; align-items:center; gap:4px; }
+.track { position:relative; height:12px; background:var(--page); border-radius:8px; border:1px solid var(--line-strong); }
+.mark { position:absolute; top:-8px; width:3px; height:28px; background:var(--vicryl); border-radius:2px; transform:translateX(-50%); }
+.mark.nd { width:7px; background:var(--surface); border:2px solid var(--vicryl); border-radius:3px; }
+.tval { text-align:right; font-weight:700; font-size:18px; line-height:1; }
+.lost { text-align:right; font-size:14px; color:var(--ink-muted); line-height:1.2; }
+.track.empty { border-style:dashed; border-color:var(--line); }
+.anchors { display:grid; grid-template-columns:28px 1fr 52px; gap:8px; font-size:14px; color:var(--ink-muted); line-height:1.3; }
+.anchors > div { display:flex; justify-content:space-between; }
+
+.tbl { display:grid; grid-template-columns:28px 1fr 46px 76px; column-gap:8px; row-gap:6px; align-items:center; }
+.tbl .colh { font-size:14px; font-weight:600; line-height:1.25; }
+.tbl .colh.r { text-align:right; }
+.tbl .dv { text-align:right; font-weight:700; font-size:18px; line-height:1; }
+.tbl .anch { grid-column:2 / 4; display:flex; justify-content:space-between; font-size:14px; color:var(--ink-muted); line-height:1.3; }
+.cap { font-size:14px; line-height:1.4; color:var(--ink-muted); }
+.cap b { color:var(--ink); font-weight:600; }
+.dist { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.dcell { display:flex; flex-direction:column; gap:2px; }
+.dcell .k { font-size:14px; color:var(--ink-muted); display:flex; align-items:center; gap:6px; }
+.dcell .v { font-size:28px; line-height:1.05; font-weight:700; }
+.dcell .v.lostv { font-size:16px; font-weight:600; color:var(--ink-muted); line-height:1.75; }
+.legend-solid { width:18px; height:0; border-top:3px solid var(--vicryl); }
+.legend-dash { width:18px; height:0; border-top:3px dashed var(--vicryl); }
+
+/* concept B */
+.hcard { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 16px; display:flex; flex-direction:column; gap:8px; }
+.hcard .hh { display:flex; align-items:center; gap:8px; font-weight:600; font-size:16px; }
+.hcard .line2 { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; align-items:center; }
+.hcard .lbl { font-size:14px; color:var(--ink-muted); }
+.hcard .val { font-weight:700; font-size:20px; line-height:1.1; text-align:right; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1 class="t">Análise ao vivo: posicionamento</h1>
+  <p class="lead">Dois conceitos para a tela de análise enquanto o algoritmo percorre o vídeo. Celular 375×740. Os números são ilustrativos. Vídeo em retrato (9:16) com faixas laterais, como o object-contain mostra. O esqueleto é desenhado a partir de pontos fictícios.</p>
+
+  <h2 class="g">Conceito A, agrupado por métrica (recomendado)</h2>
+  <div class="gallery">
+    <figure><div class="phone" id="a-run"></div><figcaption><b>Analisando, duas mãos.</b> O vídeo ocupa o topo. As leituras viram uma tabela de duas linhas (D, ND): trilho de orientação com eixo e âncoras compartilhados (D = traço cheio, ND = marca vazada) e a distância na última coluna. O progresso desce para a barra fixa, junto do Cancelar.</figcaption></figure>
+    <figure><div class="phone" id="a-lost"></div><figcaption><b>Mão não dominante fora do quadro.</b> O esqueleto ND some, o trilho fica tracejado e sem marca, e "não detectada" aparece no lugar do número. Nenhum valor congelado.</figcaption></figure>
+    <figure><div class="phone" id="a-prep"></div><figcaption><b>Preparando a análise.</b> Antes do primeiro quadro: trilhos vazios e "—", barra indeterminada. A estrutura não pula quando os números chegam.</figcaption></figure>
+  </div>
+
+  <h2 class="g">Conceito B, agrupado por mão</h2>
+  <div class="gallery">
+    <figure><div class="phone" id="b-run"></div><figcaption><b>Um card por mão.</b> Lê-se mão a mão, e a legenda do traço fica no cabeçalho de cada card. Os dois cards comem a tela: o vídeo fica com ~110 px de altura, e as duas orientações não ficam alinhadas para comparar.</figcaption></figure>
+  </div>
+</div>
+
+<script>
+const ICON = {
+  back:'<svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+  phone:'<svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>',
+};
+
+// Fake 21-point hand (MediaPipe topology), palm-down top view, fingers up. Units: px in a 200x200 box.
+const BASE = [[100,190],[72,170],[55,145],[45,122],[38,100],[78,110],[74,78],[72,58],[71,40],[100,105],[100,70],[100,48],[100,28],[120,110],[124,78],[126,58],[127,42],[138,120],[146,95],[150,80],[153,66]];
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function place(cx, cy, s, rot, mirror, pinch){
+  const a = rot*Math.PI/180;
+  return BASE.map(([x,y],i)=>{
+    let px=(x-100)*(mirror?-1:1), py=y-110;
+    if (pinch && i===4){ px=(mirror?1:-1)*-14; py=-50; } // thumb tip toward index tip
+    const rx=px*Math.cos(a)-py*Math.sin(a), ry=px*Math.sin(a)+py*Math.cos(a);
+    return [cx+rx*s, cy+ry*s];
+  });
+}
+function handSvg(pts, kind, tag, angle, dist){
+  const dash = kind==='nd' ? ' stroke-dasharray="6 5"' : '';
+  const bones = BONES.map(([a,b])=>`<line x1="${pts[a][0]}" y1="${pts[a][1]}" x2="${pts[b][0]}" y2="${pts[b][1]}"/>`).join('');
+  const halo = `<g stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9">${bones}</g>`;
+  const line = `<g stroke="#6A3BA6" stroke-width="3" stroke-linecap="round"${dash}>${bones}</g>`;
+  const joints = pts.map(([x,y])=> kind==='nd'
+    ? `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff" stroke="#6A3BA6" stroke-width="2"/>`
+    : `<circle cx="${x}" cy="${y}" r="3.5" fill="#6A3BA6" stroke="#fff" stroke-width="1.5"/>`).join('');
+  const [tx,ty]=pts[4], [ix,iy]=pts[8];
+  const seg = `<line x1="${tx}" y1="${ty}" x2="${ix}" y2="${iy}" stroke="#fff" stroke-width="9" stroke-linecap="round"/><line x1="${tx}" y1="${ty}" x2="${ix}" y2="${iy}" stroke="#6A3BA6" stroke-width="5" stroke-linecap="round"/>`;
+  const mx=(tx+ix)/2, my=(ty+iy)/2;
+  const pill = (x,y,txt)=>{ const w=txt.length*8.4+14; return `<g><rect x="${x-w/2}" y="${y-12}" width="${w}" height="24" rx="12" fill="#fff"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Atkinson Hyperlegible Next, system-ui" font-size="14" font-weight="700" fill="#6A3BA6">${txt}</text></g>`; };
+  const [wx,wy]=pts[0];
+  return `${halo}${line}${seg}${joints}${pill(wx + (kind==='nd'?-34:34), wy-6, tag+' · '+angle)}${pill(mx, my-22, dist)}`;
+}
+function stage(h, hands){
+  // Portrait 9:16 video letterboxed in the stage (object-contain): black side bars.
+  const W=335, vw=h*9/16, x0=(W-vw)/2;
+  let svg = `<svg class="frame" preserveAspectRatio="xMidYMid meet" viewBox="0 0 ${W} ${h}" aria-hidden="true">
+    <defs><pattern id="pad${h}" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="16" height="16" fill="#C9B9AE"/><rect width="8" height="16" fill="#C3B2A6"/></pattern></defs>
+    <rect x="${x0}" y="0" width="${vw}" height="${h}" fill="#5A6764"/>
+    <rect x="${x0+14}" y="${h*0.22}" width="${vw-28}" height="${h*0.56}" rx="10" fill="url(#pad${h})"/>
+    <line x1="${x0+30}" y1="${h*0.5}" x2="${x0+vw-30}" y2="${h*0.5}" stroke="#7A3B33" stroke-width="2"/>`;
+  hands.forEach(hd=>{
+    const pts = place(x0+vw*hd.fx, h*hd.fy, h*0.0030, hd.rot, hd.mirror, hd.pinch);
+    svg += handSvg(pts, hd.kind, hd.tag, hd.angle, hd.dist);
+  });
+  return `<div class="stage">${svg}</svg></div>`;
+}
+function shell(inner, bar){
+  return `<div class="statusbar"></div>
+  <div class="topbar"><span class="back">${ICON.back}Critérios</span></div>
+  <div class="screen">
+    <header style="display:flex;flex-direction:column;gap:2px"><h1>Analisar vídeo</h1><p class="muted small">Sutura: nó com porta-agulha</p></header>
+    ${inner}
+  </div>
+  <div class="actionbar">${bar}</div>`;
+}
+function bar(pct, text){
+  const fill = pct===null ? '<div style="width:40%"></div>' : `<div style="width:${pct}%"></div>`;
+  return `<div class="progress" aria-hidden="true">${fill}</div>
+    <div style="display:flex;justify-content:space-between;gap:8px" class="small"><span>${text}</span><span class="muted" style="display:flex;gap:4px;align-items:center">${ICON.phone}No aparelho</span></div>
+    <button class="btn btn-secondary">Cancelar</button>`;
+}
+const pos = deg => `${(deg/180*100).toFixed(1)}%`;
+function readingsA(d, nd){
+  const cells = (key, kind, h) => {
+    const lost = h===null, wait = h===undefined;
+    const track = (lost||wait) ? '<div class="track empty"></div>' : `<div class="track"><div class="mark ${kind}" style="left:${pos(h.angle)}"></div></div>`;
+    const ang = wait ? '<span class="lost">—</span>' : lost ? '<span class="lost" style="grid-column:3 / 5">não detectada</span>' : `<span class="tval">${h.angle}°</span>`;
+    const dist = wait ? '<span class="lost">—</span>' : lost ? '' : `<span class="dv">${h.dist}</span>`;
+    return `<span class="hand-key"><span class="${kind==='nd'?'legend-dash':'legend-solid'}" style="width:10px"></span>${key}</span>${track}${ang}${dist}`;
+  };
+  return `<section class="readings" aria-hidden="true">
+    <p class="cap"><b>Leitura do quadro.</b> O resultado usa o vídeo inteiro.</p>
+    <div class="tbl">
+      <span></span><span class="colh" style="grid-column:2 / 4">Orientação da palma</span><span class="colh r">Polegar–<br>indicador</span>
+      ${cells('D','',d)}
+      ${cells('ND','nd',nd)}
+      <span></span><div class="anch"><span>0° baixo</span><span>180° cima</span></div><span></span>
+    </div>
+  </section>`;
+}
+const D = {fx:0.7, fy:0.5, rot:-12, mirror:false, pinch:true, kind:'d', tag:'D', angle:'34°', dist:'0,21'};
+const ND = {fx:0.3, fy:0.52, rot:14, mirror:true, pinch:false, kind:'nd', tag:'ND', angle:'131°', dist:'0,74'};
+
+document.getElementById('a-run').innerHTML = shell(stage(318,[D,ND]) + readingsA({angle:34,dist:'0,21'},{angle:131,dist:'0,74'}), bar(46,'Quadro 88 de 192'));
+document.getElementById('a-lost').innerHTML = shell(stage(318,[D]) + readingsA({angle:41,dist:'0,18'},null), bar(63,'Quadro 121 de 192'));
+document.getElementById('a-prep').innerHTML = shell(stage(318,[]) + readingsA(undefined,undefined), bar(null,'Preparando a análise…'));
+
+function cardB(title, legend, angle, dist){
+  return `<section class="hcard" aria-hidden="true">
+    <div class="hh"><span class="${legend}"></span>${title}</div>
+    <div class="line2"><span class="lbl">Orientação da palma</span><span class="val">${angle}°</span></div>
+    <div class="track"><div class="mark ${legend==='legend-dash'?'nd':''}" style="left:${pos(angle)}"></div></div>
+    <div style="display:flex;justify-content:space-between" class="small muted"><span>0° palma para baixo</span><span>180° para cima</span></div>
+    <div class="line2"><span class="lbl">Distância polegar–indicador</span><span class="val">${dist}</span></div>
+  </section>`;
+}
+document.getElementById('b-run').innerHTML = shell(stage(212,[D,ND]) + `<div style="display:flex;flex-direction:column;gap:12px">${cardB('Mão dominante','legend-solid',34,'0,21')}${cardB('Mão não dominante','legend-dash',131,'0,74')}</div>`, bar(46,'Quadro 88 de 192'));
+</script>
+</body>
+</html>
