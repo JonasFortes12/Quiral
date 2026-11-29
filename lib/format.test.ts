@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatValue, gaugeEnds, gaugeLayout } from "@/lib/format";
+import { formatValue, gaugeEnds, gaugeLayout, historySummary } from "@/lib/format";
 
 describe("gaugeLayout", () => {
   it("places orientation on a fixed 0–180 domain", () => {
@@ -28,5 +28,16 @@ describe("gaugeLayout", () => {
 describe("formatValue", () => {
   it("has no trailing space for a unitless value", () => {
     expect(formatValue("thumb_index_dist", 0.214, "")).toBe("0,21");
+  });
+});
+
+describe("historySummary", () => {
+  it("counts in-band criteria among the compared ones", () => {
+    expect(historySummary(["within", "low", "within", null])).toBe("2 de 3 critérios dentro da referência");
+    expect(historySummary(["high"])).toBe("0 de 1 critério dentro da referência");
+  });
+  it("says there is no comparison when no criterion has a reference", () => {
+    expect(historySummary([null, null])).toBe("Sem comparação");
+    expect(historySummary([])).toBe("Sem comparação");
   });
 });

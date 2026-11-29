@@ -106,7 +106,8 @@ Priority uses MoSCoW (M = Must, S = Should, C = Could). Phase = first phase wher
 | FR-43 | Results screen lists every criterion with status, value, reference band, explanation, and correction tip. | M | 1 |
 | FR-44 | Results highlight at most 3 deviation items as priorities. | M | 1 |
 | FR-45 | Results show a disclaimer that the feedback is formative, who the reference comes from (author, number of repetitions), and that it is preliminary when n < 8 repetitions. | M | 1 |
-| FR-46 | The student can see their history of analyses per practice and the trend per criterion. | S | 2 |
+| FR-46 | The student can see their history of analyses: practice, date, and a per-analysis summary (criteria within the reference band, no single score). | S | 1 |
+| FR-47 | The student can see the trend per criterion across analyses of the same practice. | S | 2 |
 
 ### 5.6 Replay with markers
 
@@ -251,8 +252,13 @@ As a student, I want to know that the feedback is a training aid, so that I inte
 - Given reference n < 8, then a "preliminary reference" notice is shown.
 - Given no reference for the analysis's `pipeline_version`, then values are shown without comparison and a notice explains why.
 
-**US-E4 — Track my progress** (FR-46) · S · Phase 2
-As a student, I want to see my history per practice, so that I can see if I am improving.
+**US-E4 — See my history** (FR-46) · S · Phase 1
+As a student, I want to see the practices I have done, so that I can go back to any result.
+- Given I have evaluated analyses, then I see them newest first, each with practice, date, and "N de M critérios dentro da referência" ("Sem comparação" when no criterion had a reference); tapping one opens its results.
+- Only my own analyses are listed. Recordings rejected by the quality check are not saved, so they do not appear.
+
+**US-E5 — Track my progress** (FR-47) · S · Phase 2
+As a student, I want to see my trend per practice, so that I can see if I am improving.
 - Given ≥ 2 analyses of the same practice, then I see a trend chart per criterion over time.
 
 ### Epic F — Replay with markers

@@ -48,3 +48,10 @@ export function formatValue(metric: MetricKey, value: number, unit: string): str
   if (unit === "°") return `${n}°`;
   return unit ? `${n} ${unit}` : n;
 }
+
+/** One history row's summary: counts in-band criteria among those compared; no single score (CLAUDE.md). */
+export function historySummary(statuses: (string | null)[]): string {
+  const compared = statuses.filter((s) => s !== null);
+  if (compared.length === 0) return strings.history.noComparison;
+  return strings.history.withinCount(compared.filter((s) => s === "within").length, compared.length);
+}

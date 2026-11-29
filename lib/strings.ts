@@ -20,6 +20,16 @@ export const strings = {
     practiceAuthor: (name: string) => `Por ${name}`,
     preceptorLink: "Minhas práticas e referências",
     adminLink: "Administração: referência dos preceptores",
+    historyLink: "Meu histórico",
+  },
+  history: {
+    title: "Meu histórico",
+    intro: "Suas práticas avaliadas, da mais recente para a mais antiga.",
+    empty: "Você ainda não tem práticas avaliadas. Escolha uma prática no início para começar.",
+    loadError: "Não foi possível carregar o histórico.",
+    withinCount: (within: number, total: number) =>
+      `${within} de ${total} ${total === 1 ? "critério" : "critérios"} dentro da referência`,
+    noComparison: "Sem comparação",
   },
   common: {
     back: "Voltar ao início",

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Icon } from "@/components/icons";
+import { Row, Rows } from "@/components/rows";
 import { getSessionProfile } from "@/lib/supabase/session";
 import { strings } from "@/lib/strings";
 import { SignOutButton } from "./sign-out-button";
@@ -17,40 +17,6 @@ export default function Home() {
         <Account />
       </Suspense>
     </main>
-  );
-}
-
-/** One bordered card with hairline-divided rows (DESIGN.md: one level, no nested cards). */
-function Rows({ children }: { children: React.ReactNode }) {
-  return <ul className="overflow-hidden rounded-2xl border border-line bg-surface">{children}</ul>;
-}
-
-function Row({
-  href,
-  bold,
-  detail,
-  children,
-}: {
-  href: string;
-  bold?: boolean;
-  detail?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <li className="border-t border-line first:border-t-0">
-      <Link
-        href={href}
-        className={`flex min-h-16 items-center justify-between gap-3 px-4 py-3 focus-visible:-outline-offset-3 ${
-          bold ? "text-lg/[1.3] font-semibold" : ""
-        }`}
-      >
-        <span className="flex flex-col">
-          <span>{children}</span>
-          {detail && <span className="text-sm font-normal text-ink-muted">{detail}</span>}
-        </span>
-        <Icon name="chevronRight" className="text-line-strong" />
-      </Link>
-    </li>
   );
 }
 
@@ -84,6 +50,10 @@ async function Account() {
           <p className="text-ink-muted">{strings.home.practicesEmpty}</p>
         )}
       </section>
+
+      <Rows>
+        <Row href="/history">{strings.home.historyLink}</Row>
+      </Rows>
 
       {(role === "preceptor" || role === "admin") && (
         <section className="flex flex-col gap-3">
