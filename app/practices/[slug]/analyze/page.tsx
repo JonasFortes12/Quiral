@@ -23,6 +23,7 @@ async function Analyze({ params }: Pick<PageProps<"/practices/[slug]/analyze">, 
     .from("practices")
     .select("id, title")
     .eq("slug", slug)
+    .eq("status", "published") // RLS also returns own drafts and used archived practices
     .maybeSingle();
   if (!practice) notFound();
 

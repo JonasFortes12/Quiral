@@ -31,7 +31,7 @@ A web app (PWA, used on phones) where **medical students record themselves pract
 - Practice: suturing, **one gesture per recording** (e.g., "do only the instrument tie, 3 times"). This removes the need for automatic gesture segmentation in this phase.
 - Metrics: **hand orientation** and **thumb–index distance** (dominant and non-dominant hand).
 - All processing runs **in the student's browser**. The student's video never leaves the device.
-- Preceptor mode to record the reference.
+- Preceptor mode: preceptors create and manage their own practices and record the reference of each.
 - Criteria screen, recording screen with framing guide, results screen with chart and expert band, replay with markers.
 
 ### Phase 2: MVP
@@ -132,7 +132,10 @@ MediaPipe landmark indices: 0 wrist, 4 thumb tip, 5 index MCP, 8 index tip, 9 mi
 ## Preceptor reference and comparison
 
 - Preceptors record through the app's **preceptor mode**: same phone setup, framing, worker, fps, smoothing, and model version as students. Reference and student values must never come from different pipelines.
-- Each preceptor records **several repetitions** (the paper used 4 trials). Target: 8–10 preceptors. With 5 or fewer, treat the reference as preliminary.
+- **Practices are owned by preceptors** (decided 2026-11-28). A preceptor (a teacher) creates a practice, and only its author records its reference: **one preceptor, many repetitions** per practice. The more repetitions, the more robust the reference. With n < 8 repetitions the reference is preliminary. Results always say whose reference it is ("Referência de *Nome*, N repetições"), so students know they are compared with one person's technique. This replaces the earlier target of 8–10 preceptors per reference.
+- Practice lifecycle: `draft` (author and admins only) → `published` (needs ≥ 1 reference recording) → `archived` (out of the catalog; students still open old results). A practice with student analyses cannot be deleted. New practices get the 4 default criteria by trigger (placeholder texts; editing them comes later).
+- The video is not stored, so each reference recording has a required, editable **note** describing it.
+- `reference_values` is recomputed by a **trigger** on every insert/delete of `expert_recordings`; nobody calls `recompute_reference` directly.
 - Store a **distribution** per criterion (n, mean, standard deviation, P10, P90), not just the mean.
 - **Version** the reference by `pipeline_version` (MediaPipe version + metrics/events code version). If the model or a formula changes: recompute and create a new version. Old analyses keep the version they were computed with.
 - Classification (server-side, Postgres function via `supabase.rpc` or a server action):
@@ -163,26 +166,27 @@ MediaPipe landmark indices: 0 wrist, 4 thumb tip, 5 index MCP, 8 index tip, 9 mi
 ## Data model (initial sketch)
 
 ```sql
-practices (id, slug, title, instructions)
+practices (id, slug, title, instructions, author_id, status)   -- status: draft | published | archived
 criteria (id, practice_id, metric, hand, gesture, label, explanation,
           feedback_low, feedback_high, unit,
           event_template_low, event_template_high, tip_low, tip_high,
           expert_clip_path, expert_clip_start_ms)
 expert_recordings (id, practice_id, expert_id, pipeline_version,
-                   metrics jsonb, video_path, created_at)
-reference_values (criterion_id, pipeline_version, n, mean, sd, p10, p90)
+                   metrics jsonb, note, video_path, created_at)
+reference_values (criterion_id, pipeline_version, n, n_experts, mean, sd, p10, p90)
 analyses (id, student_id, practice_id, pipeline_version,
           quality jsonb, series jsonb, frames_path, created_at)
 analysis_results (analysis_id, criterion_id, value, status, z)
 analysis_events (id, analysis_id, criterion_id, kind, status,
                  start_ms, end_ms, peak_ms, peak_value, severity)
                  -- kind: deviation | good | quality (replay markers)
-profiles (user_id, role, dominant_hand, ...)   -- role: student | preceptor | admin
+profiles (user_id, role, dominant_hand, display_name, ...)   -- role: student | preceptor | admin
 ```
 
 - `criteria` is the **single source** for the criteria screen (before) and the feedback texts (after).
 - Initial `metric` values: `hand_orientation`, `thumb_index_dist`. `hand`: `dominant` | `non_dominant`.
-- RLS: students see only their own data; preceptors see their classes; only admins write `reference_values` and `criteria`.
+- RLS: students see only their own data and published practices (plus archived ones they have analyses in); preceptors write only their own practices and their recordings; admins manage all; `reference_values` is written only by the trigger and `criteria` only by admins (and the default-criteria trigger).
+- The author name reaches students through the `author_name(practices)` computed field (security definer, exposes only `display_name`), never through `profiles`.
 
 ## Product and ethics principles (non-negotiable)
 
@@ -207,7 +211,7 @@ profiles (user_id, role, dominant_hand, ...)   -- role: student | preceptor | ad
 ```
 /app                      Next.js routes (App Router)
   /(student)/practices    catalog, criteria, recording, results, replay
-  /(preceptor)/reference  preceptor mode
+  /preceptor              own practices, reference recordings, recording
 /components
 /lib/cv
   worker.ts               MediaPipe in a Web Worker

@@ -12,8 +12,8 @@ const t = strings.results;
 
 export const metadata: Metadata = { title: `${t.title} · Quiral` };
 
-/** A reference from this many distinct preceptors or fewer is preliminary (CLAUDE.md, FR-45). */
-const PRELIMINARY_MAX_EXPERTS = 5;
+/** A reference with fewer repetitions than this is preliminary (FR-45; one preceptor per practice). */
+const PRELIMINARY_MIN_N = 8;
 
 export default function ResultsPage({ params }: PageProps<"/analyses/[id]">) {
   return (
@@ -65,7 +65,7 @@ async function Results({ params }: Pick<PageProps<"/analyses/[id]">, "params">) 
   // RLS: a student only ever reads their own analysis and results.
   const { data: analysis, error: analysisError } = await supabase
     .from("analyses")
-    .select("pipeline_version, practices(slug, title)")
+    .select("pipeline_version, practices(slug, title, status, author_name)")
     .eq("id", id)
     .maybeSingle();
   if (analysisError) return <LoadFailed />;
@@ -88,12 +88,13 @@ async function Results({ params }: Pick<PageProps<"/analyses/[id]">, "params">) 
 
   const { data: references, error: referenceError } = await supabase
     .from("reference_values")
-    .select("criterion_id, n_experts, p10, p90")
+    .select("criterion_id, n, p10, p90")
     .eq("pipeline_version", analysis.pipeline_version)
     .in("criterion_id", rows.map((r) => r.criterion.id));
   // A failed reference fetch is not "no reference": say so, and keep the student's own values visible.
   const referenceOf = new Map((references ?? []).map((r) => [r.criterion_id, r]));
-  const preliminary = (references ?? []).some((r) => r.n_experts <= PRELIMINARY_MAX_EXPERTS);
+  const repetitions = Math.max(0, ...(references ?? []).map((r) => r.n));
+  const preliminary = referenceOf.size > 0 && repetitions < PRELIMINARY_MIN_N;
   const practice = analysis.practices;
   // At most 3 deviations first, largest |z| first (FR-44); everything else keeps `position` order.
   const outOfBand = rows.filter((r) => r.status === "low" || r.status === "high");
@@ -127,6 +128,11 @@ async function Results({ params }: Pick<PageProps<"/analyses/[id]">, "params">) 
       <header className="flex flex-col gap-1">
         <h1 className="text-[28px]/[1.2] font-bold tracking-[-0.01em]">{t.title}</h1>
         {practice && <p className="text-ink-muted">{practice.title}</p>}
+        {practice && referenceOf.size > 0 && (
+          <p className="text-sm text-ink-muted">
+            {t.referenceBy(practice.author_name ?? strings.manage.noAuthor, repetitions)}
+          </p>
+        )}
       </header>
       {preliminary ? (
         <Notice kind="caution">{t.preliminaryWithDisclaimer}</Notice>
@@ -170,7 +176,8 @@ async function Results({ params }: Pick<PageProps<"/analyses/[id]">, "params">) 
         </section>
       )}
 
-      {practice && (
+      {/* Archived practices keep their old results but take no new analyses. */}
+      {practice?.status === "published" && (
         <>
           {/* Reserves the sticky bar's height plus 48 px so the last card never hides behind it. */}
           <div aria-hidden="true" className="h-[calc(84px+48px+env(safe-area-inset-bottom))] -mt-4" />

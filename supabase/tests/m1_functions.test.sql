@@ -15,16 +15,21 @@ update public.profiles set role = 'preceptor'
   where user_id in ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c2');
 update public.profiles set role = 'admin' where user_id = '00000000-0000-0000-0000-0000000000d1';
 
+insert into public.practices (title, instructions, author_id, status)
+values ('Sutura: nó instrumental', 'x', '00000000-0000-0000-0000-0000000000c1', 'published');
+
 create temp table ids as
-select (select id from public.practices where slug = 'sutura-no-instrumental') as practice;
+select (select id from public.practices) as practice;
 grant select on ids to authenticated;
 
 -- Version v1: dominant orientation 100, 110 (p1) and 120 (p2) ⇒ n 3, mean 110, sd 10,
 -- P10 102, P90 118 (linear interpolation). Non-dominant orientation: one value (90).
 -- Dominant thumb–index: one value. Non-dominant thumb–index: none.
 -- Version v0: must never be mixed into v1.
-insert into public.expert_recordings (id, expert_id, practice_id, pipeline_version, metrics, quality)
-select v.id::uuid, v.expert::uuid, ids.practice, v.version, v.metrics::jsonb, '{"evaluable": true}'
+-- Inserted as postgres (bypasses the author-only RLS) so n_experts can still be checked.
+-- The insert trigger recomputes the reference automatically.
+insert into public.expert_recordings (id, expert_id, practice_id, pipeline_version, metrics, quality, note)
+select v.id::uuid, v.expert::uuid, ids.practice, v.version, v.metrics::jsonb, '{"evaluable": true}', 'fixture'
 from ids, (values
   ('00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-0000000000c1', 'v1',
    '{"hand_orientation:dominant": 100, "thumb_index_dist:dominant": 0.5}'),
@@ -54,9 +59,9 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1"}';
 select throws_ok($$select public.recompute_reference((select practice from ids), 'v1')$$,
   '42501', null, 'a student cannot recompute the reference');
-set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000c1"}';
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1"}';
 select throws_ok($$select public.recompute_reference((select practice from ids), 'v1')$$,
-  '42501', null, 'a preceptor cannot recompute the reference');
+  '42501', null, 'not even an admin calls recompute_reference (trigger only)');
 reset role;
 set local role anon;
 select throws_ok($$select public.recompute_reference((select practice from ids), 'v1')$$,
@@ -64,11 +69,8 @@ select throws_ok($$select public.recompute_reference((select practice from ids),
 reset role;
 
 -- recompute_reference: values ------------------------------------------------------------
-set local role authenticated;
-set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1"}';
-select is((select count(*)::int from public.recompute_reference((select practice from ids), 'v1')), 3,
-  'admin recompute writes one row per criterion that has values (3 of 4)');
-reset role;
+select is((select count(*)::int from public.reference_values where pipeline_version = 'v1'), 3,
+  'insert trigger wrote one row per criterion that has values (3 of 4)');
 
 select is(pg_temp.ref('hand_orientation', 'dominant', 'v1', 'n'), '3.000000', 'n counts repetitions');
 select is(pg_temp.ref('hand_orientation', 'dominant', 'v1', 'n_experts'), '2.000000',
@@ -151,15 +153,13 @@ set local role anon;
 select throws_ok($$select public.submit_analysis('{}')$$, '42501', null, 'anon cannot submit');
 reset role;
 
--- recompute replaces, never duplicates -----------------------------------------------------
+-- delete trigger replaces, never duplicates -----------------------------------------------------
 delete from public.expert_recordings where id = '00000000-0000-0000-0000-00000000e003';
-set local role authenticated;
-set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1"}';
-select lives_ok($$select public.recompute_reference((select practice from ids), 'v1')$$,
-  'admin recomputes after a recording is deleted');
-reset role;
 select is(pg_temp.ref('hand_orientation', 'dominant', 'v1', 'n'), '2.000000',
-  'recompute replaces the previous reference (n 3 → 2, no duplicates)');
+  'deleting a recording recomputes the reference (n 3 → 2, no duplicates)');
+select is((select count(*)::int from public.reference_values r join public.criteria c on c.id = r.criterion_id
+           where c.metric = 'hand_orientation' and c.hand = 'dominant'), 2,
+  'one row per version (v0 and v1), never duplicated');
 
 select * from finish();
 rollback;

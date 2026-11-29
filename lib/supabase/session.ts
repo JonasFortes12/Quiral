@@ -11,7 +11,7 @@ export async function getSessionProfile() {
   if (!auth) redirect("/login");
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, dominant_hand")
+    .select("role, dominant_hand, display_name")
     .eq("user_id", auth.claims.sub)
     .single();
   if (!profile?.dominant_hand) redirect("/profile");
@@ -21,5 +21,6 @@ export async function getSessionProfile() {
     email: String(auth.claims.email ?? ""),
     role: profile.role,
     dominantHand: profile.dominant_hand,
+    displayName: profile.display_name,
   };
 }

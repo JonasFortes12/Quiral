@@ -30,6 +30,8 @@ export function PreceptorRecorder({
   const [analysis, setAnalysis] = useState<AnalysisComputation | null>(null);
   const [save, setSave] = useState<SaveState>("idle");
   const [count, setCount] = useState(initialCount);
+  // Kept across repetitions: consecutive takes often share the same setup.
+  const [note, setNote] = useState("");
 
   async function handleSave() {
     if (!analysis) return;
@@ -41,6 +43,7 @@ export function PreceptorRecorder({
       pipeline_version: analysis.pipelineVersion,
       metrics: analysis.summaries,
       quality: analysis.quality,
+      note: note.trim(),
     });
     if (error) {
       setSave("error");
@@ -67,10 +70,25 @@ export function PreceptorRecorder({
       >
       {analysis && !analysis.quality.evaluable && <QualityGate quality={analysis.quality} />}
       {analysis?.quality.evaluable && save !== "saved" && (
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">{t.noteLabel}</span>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            required
+            maxLength={200}
+            rows={2}
+            aria-describedby="note-hint"
+            className="rounded-xl border border-line-strong bg-surface px-3 py-2"
+          />
+          <span id="note-hint" className="text-sm text-ink-muted">{t.noteHint}</span>
+        </label>
+      )}
+      {analysis?.quality.evaluable && save !== "saved" && (
         <button
           type="button"
           onClick={handleSave}
-          disabled={save === "saving"}
+          disabled={save === "saving" || !note.trim()}
           className="min-h-12 rounded-xl bg-drape font-semibold text-surface active:bg-drape-strong disabled:bg-page disabled:text-ink-muted"
         >
           {save === "saving" ? t.saving : t.save}

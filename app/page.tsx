@@ -25,7 +25,17 @@ function Rows({ children }: { children: React.ReactNode }) {
   return <ul className="overflow-hidden rounded-2xl border border-line bg-surface">{children}</ul>;
 }
 
-function Row({ href, bold, children }: { href: string; bold?: boolean; children: React.ReactNode }) {
+function Row({
+  href,
+  bold,
+  detail,
+  children,
+}: {
+  href: string;
+  bold?: boolean;
+  detail?: string;
+  children: React.ReactNode;
+}) {
   return (
     <li className="border-t border-line first:border-t-0">
       <Link
@@ -34,7 +44,10 @@ function Row({ href, bold, children }: { href: string; bold?: boolean; children:
           bold ? "text-lg/[1.3] font-semibold" : ""
         }`}
       >
-        <span>{children}</span>
+        <span className="flex flex-col">
+          <span>{children}</span>
+          {detail && <span className="text-sm font-normal text-ink-muted">{detail}</span>}
+        </span>
         <Icon name="chevronRight" className="text-line-strong" />
       </Link>
     </li>
@@ -43,7 +56,12 @@ function Row({ href, bold, children }: { href: string; bold?: boolean; children:
 
 async function Account() {
   const { supabase, email, role, dominantHand } = await getSessionProfile();
-  const { data: practices } = await supabase.from("practices").select("slug, title").order("title");
+  // RLS also returns own drafts (preceptors) and used archived practices: the catalog is published only.
+  const { data: practices } = await supabase
+    .from("practices")
+    .select("slug, title, author_name")
+    .eq("status", "published")
+    .order("title");
 
   return (
     <div className="flex flex-1 flex-col gap-8">
@@ -52,7 +70,12 @@ async function Account() {
         {practices?.length ? (
           <Rows>
             {practices.map((p) => (
-              <Row key={p.slug} href={`/practices/${p.slug}`} bold>
+              <Row
+                key={p.slug}
+                href={`/practices/${p.slug}`}
+                bold
+                detail={strings.home.practiceAuthor(p.author_name ?? strings.manage.noAuthor)}
+              >
                 {p.title}
               </Row>
             ))}

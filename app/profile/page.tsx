@@ -17,6 +17,9 @@ export default function ProfilePage() {
   const [supabase] = useState(createClient);
   const [userId, setUserId] = useState<string | null>(null);
   const [hand, setHand] = useState<BodySide | null>(null);
+  // Preceptors and admins also set the name shown as practice author; students are not asked.
+  const [isPreceptor, setIsPreceptor] = useState(false);
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [missing, setMissing] = useState(false);
@@ -27,10 +30,16 @@ export default function ProfilePage() {
       const sub = auth?.claims.sub;
       if (!sub) return router.replace("/login");
       setUserId(sub);
-      const { data } = await supabase.from("profiles").select("dominant_hand").eq("user_id", sub).maybeSingle();
+      const { data } = await supabase
+        .from("profiles")
+        .select("dominant_hand, role, display_name")
+        .eq("user_id", sub)
+        .maybeSingle();
       // A signed-in user without a profile row cannot save anything: say so instead of looping.
       if (!data) return setMissing(true);
       setHand(data.dominant_hand);
+      setIsPreceptor(data.role !== "student");
+      setName(data.display_name ?? "");
     })();
   }, [supabase, router]);
 
@@ -41,7 +50,7 @@ export default function ProfilePage() {
     setError(false);
     const { data, error: err } = await supabase
       .from("profiles")
-      .update({ dominant_hand: hand })
+      .update(isPreceptor ? { dominant_hand: hand, display_name: name.trim() } : { dominant_hand: hand })
       .eq("user_id", userId)
       .select("user_id");
     if (err || data.length === 0) {
@@ -59,6 +68,20 @@ export default function ProfilePage() {
       <h1 className="text-[28px]/[1.2] font-bold tracking-[-0.01em]">{t.title}</h1>
       <p>{t.intro}</p>
       <form onSubmit={save} className="flex flex-col gap-3">
+        {isPreceptor && (
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">{t.nameLabel}</span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              maxLength={80}
+              aria-describedby="name-hint"
+              className="min-h-12 rounded-xl border border-line-strong bg-surface px-3"
+            />
+            <span id="name-hint" className="text-sm text-ink-muted">{t.nameHint}</span>
+          </label>
+        )}
         <fieldset className="flex gap-3">
           <legend className="sr-only">{t.title}</legend>
           {(["left", "right"] as const).map((side) => (
@@ -80,7 +103,7 @@ export default function ProfilePage() {
         </fieldset>
         <button
           type="submit"
-          disabled={busy || !hand || !userId}
+          disabled={busy || !hand || !userId || (isPreceptor && !name.trim())}
           className="min-h-12 rounded-xl bg-drape font-semibold text-surface active:bg-drape-strong disabled:bg-page disabled:text-ink-muted"
         >
           {busy ? t.saving : t.save}

@@ -23,8 +23,8 @@ Guiding principles (apply to every story):
 | Persona | Description | Main goal |
 |---|---|---|
 | **Student** | Undergraduate medical student at UFC, uses a mid-range smartphone, practices alone at home or in the skills lab | Know what to correct in their technique, and see improvement over time |
-| **Preceptor** | Surgeon/faculty member who teaches surgical skills | Provide the expert reference; later, follow students' progress |
-| **Admin** | Project team member (developer/researcher) | Manage practices, criteria, references, and pipeline versions |
+| **Preceptor** | Surgeon/faculty member who teaches surgical skills | Create and manage practices and record the reference of each; later, follow students' progress |
+| **Admin** | Project team member (developer/researcher) | Oversee every practice and reference, criteria texts, and pipeline versions |
 
 ## 3. Glossary
 
@@ -68,7 +68,7 @@ Priority uses MoSCoW (M = Must, S = Should, C = Could). Phase = first phase wher
 
 | ID | Requirement | Priority | Phase |
 |---|---|---|---|
-| FR-10 | The app lists available practices from the `practices` table. | M | 1 |
+| FR-10 | The app lists published practices from the `practices` table, each with its title and author (the preceptor's display name). | M | 1 |
 | FR-11 | Before recording, the app shows a criteria screen generated from the `criteria` table: label, explanation, why it matters, and an expert demo clip when available. | M | 1 |
 | FR-12 | The criteria screen shows capture instructions (phone support, framing, lighting, hands visible). | M | 1 |
 | FR-13 | `criteria` is the single source for both the pre-practice screen and the feedback texts. | M | 1 |
@@ -105,7 +105,7 @@ Priority uses MoSCoW (M = Must, S = Should, C = Could). Phase = first phase wher
 | FR-42 | Comparison uses only the reference with the same `pipeline_version` as the analysis. If none exists, results show "reference unavailable" instead of comparing. | M | 1 |
 | FR-43 | Results screen lists every criterion with status, value, reference band, explanation, and correction tip. | M | 1 |
 | FR-44 | Results highlight at most 3 deviation items as priorities. | M | 1 |
-| FR-45 | Results show a disclaimer that the feedback is formative and the reference is preliminary when n is small. | M | 1 |
+| FR-45 | Results show a disclaimer that the feedback is formative, who the reference comes from (author, number of repetitions), and that it is preliminary when n < 8 repetitions. | M | 1 |
 | FR-46 | The student can see their history of analyses per practice and the trend per criterion. | S | 2 |
 
 ### 5.6 Replay with markers
@@ -138,7 +138,8 @@ Priority uses MoSCoW (M = Must, S = Should, C = Could). Phase = first phase wher
 |---|---|---|---|
 | FR-70 | Preceptors record through the same app and pipeline as students (same worker, fps, smoothing, model version). | M | 1 |
 | FR-71 | Preceptor recordings store metrics, `pipeline_version`, and the video in Supabase Storage (with the preceptor's consent), to serve as demo clips. | M | 1 |
-| FR-72 | Admin can trigger recomputation of `reference_values` (n, mean, sd, P10, P90) per criterion and pipeline version. | M | 1 |
+| FR-72 | `reference_values` (n, mean, sd, P10, P90) per criterion and pipeline version is recomputed automatically (database trigger) whenever a reference recording is added or removed. | M | 1 |
+| FR-75 | A practice's reference comes only from its author: only the author records repetitions for it. Each recording has a required note (≤ 200 chars, editable) because the video is not stored. The author sees, edits the note of, and removes their recordings, listed for the current pipeline version with older versions behind a filter. | M | 1 |
 | FR-73 | Admin can mark a preceptor clip segment as the demo clip for a criterion (`expert_clip_path`, `expert_clip_start_ms`). | S | 1 |
 | FR-74 | Preceptor dashboard: class list, per-student progress, aggregated common deviations. | S | 2 |
 
@@ -146,7 +147,7 @@ Priority uses MoSCoW (M = Must, S = Should, C = Could). Phase = first phase wher
 
 | ID | Requirement | Priority | Phase |
 |---|---|---|---|
-| FR-80 | Admin can create/edit practices and criteria, including templates and tips. | S | 1 (SQL seed acceptable) |
+| FR-80 | Preceptors create practices (title, instructions) and edit, publish, archive and delete their own; admins manage all. A new practice is a draft with the 4 default criteria (placeholder texts). Publishing needs ≥ 1 reference recording. A practice with student analyses cannot be deleted, only archived (it leaves the catalog; old results still open). Editing criteria texts: later. | S | 1 |
 | FR-81 | Admin can view and export anonymized analysis data (CSV) for validation studies. | S | 2 |
 
 ---
@@ -161,7 +162,7 @@ Priority uses MoSCoW (M = Must, S = Should, C = Could). Phase = first phase wher
 | NFR-04 | Offline/PWA | After first load, the WASM runtime and model are served from cache. Model and WASM are self-hosted in `/public`, never from a CDN in production. |
 | NFR-05 | Reproducibility | `@mediapipe/tasks-vision` version is pinned. Any change to the model, `metrics.ts`, `events.ts`, smoothing, or thresholds requires bumping `pipeline_version`. |
 | NFR-06 | Privacy / LGPD | No student video leaves the device in Phase 1. Stored data: metrics, reduced series, landmarks (no images), events. Supabase project in the São Paulo region if available. |
-| NFR-07 | Security | Row Level Security on all tables: students see only their own data; preceptors see their classes; only admins write `reference_values` and `criteria`. |
+| NFR-07 | Security | Row Level Security on all tables: students see only their own data and published practices (plus archived ones they have analyses in); preceptors write only their own practices and recordings; admins manage all; nobody writes `reference_values` directly (trigger only) and only admins write `criteria`. |
 | NFR-08 | Accessibility | WCAG 2.1 AA for contrast and touch targets; status is never conveyed by color alone (icons + text). |
 | NFR-09 | Fairness | Test hand detection across skin tones, with/without gloves, and for left-handed users; report detection rate per group. |
 | NFR-10 | Code quality | TypeScript strict mode. `metrics.ts`, `events.ts`, `quality.ts` are pure functions with unit tests using synthetic landmarks. Schema changes only via `/supabase/migrations`. |
@@ -195,7 +196,7 @@ As a student, I want to understand what happens with my video and data, so that 
 
 **US-B1 — Browse practices** (FR-10) · M · Phase 1
 As a student, I want to see a catalog of practices, so that I can pick what to train.
-- Given practices in the database, when I open the catalog, then I see each practice with title and short description.
+- Given published practices, when I open the catalog, then I see each practice with its title and, below it, its author.
 
 **US-B2 — See what will be evaluated** (FR-11, FR-13) · M · Phase 1
 As a student, I want to see the evaluation criteria before practicing, so that I know what good technique looks like.
@@ -294,12 +295,13 @@ As a student, I want to keep my video on my phone for later and delete it whenev
 
 **US-G1 — Record as a preceptor** (FR-70, FR-71) · M · Phase 1
 As a preceptor, I want to record my technique with the same app, so that the reference reflects the same capture conditions as students.
-- Given role `preceptor`, then I can access preceptor mode and record repetitions of a practice.
-- Each recording stores metrics, `pipeline_version`, and the video (with my consent).
+- Given role `preceptor`, then I can record repetitions of a practice I created, never of another preceptor's practice.
+- Each recording stores metrics, `pipeline_version`, a required note describing it, and (later, with my consent) the video.
+- I can list my recordings of a practice, edit their notes, and remove them.
 
 **US-G2 — Build the reference** (FR-72) · M · Phase 1
-As an admin, I want to recompute reference values from preceptor recordings, so that student comparisons use up-to-date data.
-- When I trigger recomputation for a practice and pipeline version, then `reference_values` stores n, mean, sd, P10, P90 for each criterion, using only recordings with that pipeline version.
+As a preceptor, I want the reference to update as soon as I save or remove a repetition, so that student comparisons always use my current recordings.
+- When a recording is saved or removed, then `reference_values` stores n, mean, sd, P10, P90 for each criterion of that practice, using only recordings with that pipeline version.
 
 **US-G3 — Choose demo clips** (FR-73) · S · Phase 1
 As an admin, I want to pick the best preceptor segment for each criterion, so that students see a clear example.
@@ -309,9 +311,12 @@ As a preceptor, I want to see my class's progress and most common deviations, so
 
 ### Epic H — Administration and research
 
-**US-H1 — Manage practices and criteria** (FR-80) · S · Phase 1
-As an admin, I want to edit criteria texts, templates, and tips, so that feedback wording can improve without code changes.
-- Phase 1 may use SQL seed files; a UI is optional.
+**US-H1 — Manage practices** (FR-80) · S · Phase 1
+As a preceptor, I want to create and manage my own practices, so that students can train on them against my reference.
+- Given a display name in my profile, when I create a practice, then it starts as a draft visible only to me (and admins), with the default criteria.
+- Given ≥ 1 reference recording, then I can publish it; students see it in the catalog with my name.
+- Given student analyses exist, then I can archive it but not delete it.
+- Editing criteria texts, templates, and tips comes later (admins via SQL meanwhile).
 
 **US-H2 — Export data for validation** (FR-81) · S · Phase 2
 As a researcher, I want to export anonymized results, so that we can measure agreement between the system and preceptor OSATS ratings.

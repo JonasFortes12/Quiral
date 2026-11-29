@@ -13,9 +13,12 @@ insert into auth.users (id, email) values
 update public.profiles set role = 'preceptor' where user_id = '00000000-0000-0000-0000-0000000000c1';
 update public.profiles set role = 'admin' where user_id = '00000000-0000-0000-0000-0000000000d1';
 
+insert into public.practices (title, instructions, author_id, status)
+values ('Sutura: nó instrumental', 'x', '00000000-0000-0000-0000-0000000000c1', 'published');
+
 create temp table ids as
 select
-  (select id from public.practices where slug = 'sutura-no-instrumental') as practice,
+  (select id from public.practices) as practice,
   (select id from public.criteria where metric = 'hand_orientation' and hand = 'dominant') as criterion;
 grant select on ids to authenticated;
 
@@ -30,17 +33,16 @@ select a.id, c.id, 100, 'within', 0
 from public.analyses a cross join public.criteria c
 where a.id in ('00000000-0000-0000-0000-00000000aaa1', '00000000-0000-0000-0000-00000000bbb1');
 
-insert into public.expert_recordings (expert_id, practice_id, pipeline_version, metrics, quality)
+insert into public.expert_recordings (expert_id, practice_id, pipeline_version, metrics, quality, note)
 select '00000000-0000-0000-0000-0000000000c1', ids.practice, 'poc-0.3.0',
-  '{"hand_orientation:dominant": 110}', '{"evaluable": true}'
+  '{"hand_orientation:dominant": 110}', '{"evaluable": true}', 'fixture'
 from ids;
 
--- Seed -----------------------------------------------------------------------------------
-select is((select count(*)::int from public.practices where slug = 'sutura-no-instrumental'), 1,
-  'seed: the POC practice exists');
+-- Default criteria -------------------------------------------------------------------------
+select is((select count(*)::int from public.practices), 1, 'fixture practice exists (no seed)');
 select is((select count(*)::int from public.criteria c join ids on c.practice_id = ids.practice
            where not c.texts_reviewed), 4,
-  'seed: 4 criteria (2 metrics x 2 hands), all marked as placeholder texts');
+  'new practice gets 4 default criteria (2 metrics x 2 hands), marked as placeholder texts');
 
 -- Anonymous ------------------------------------------------------------------------------
 set local role anon;
@@ -66,8 +68,8 @@ select throws_ok(
     select criterion, 'poc-0.3.0', 1, 0, 0, 0 from ids$$,
   '42501', null, 'student cannot write reference values');
 select throws_ok(
-  $$insert into public.expert_recordings (practice_id, pipeline_version, metrics, quality)
-    select practice, 'poc-0.3.0', '{}', '{"evaluable": true}' from ids$$,
+  $$insert into public.expert_recordings (practice_id, pipeline_version, metrics, quality, note)
+    select practice, 'poc-0.3.0', '{}', '{"evaluable": true}', 'x' from ids$$,
   '42501', null, 'student cannot insert preceptor recordings');
 select throws_ok(
   $$insert into public.analyses (practice_id, pipeline_version, quality, series)
@@ -102,16 +104,16 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}';
 
 select lives_ok(
-  $$insert into public.expert_recordings (practice_id, pipeline_version, metrics, quality)
-    select practice, 'poc-0.3.0', '{"hand_orientation:dominant": 120}', '{"evaluable": true}' from ids$$,
+  $$insert into public.expert_recordings (practice_id, pipeline_version, metrics, quality, note)
+    select practice, 'poc-0.3.0', '{"hand_orientation:dominant": 120}', '{"evaluable": true}', 'x' from ids$$,
   'preceptor inserts their own evaluable recording (expert_id defaults to self)');
 select throws_ok(
-  $$insert into public.expert_recordings (expert_id, practice_id, pipeline_version, metrics, quality)
-    select '00000000-0000-0000-0000-0000000000a1', practice, 'poc-0.3.0', '{}', '{"evaluable": true}' from ids$$,
+  $$insert into public.expert_recordings (expert_id, practice_id, pipeline_version, metrics, quality, note)
+    select '00000000-0000-0000-0000-0000000000a1', practice, 'poc-0.3.0', '{}', '{"evaluable": true}', 'x' from ids$$,
   '42501', null, 'preceptor cannot insert a recording for someone else');
 select throws_ok(
-  $$insert into public.expert_recordings (practice_id, pipeline_version, metrics, quality)
-    select practice, 'poc-0.3.0', '{}', '{"evaluable": false}' from ids$$,
+  $$insert into public.expert_recordings (practice_id, pipeline_version, metrics, quality, note)
+    select practice, 'poc-0.3.0', '{}', '{"evaluable": false}', 'x' from ids$$,
   '23514', null, 'a recording that failed the quality gate is rejected');
 select is((select count(*)::int from public.expert_recordings), 2, 'preceptor sees their own recordings');
 select is((select count(*)::int from public.analyses), 0, 'preceptor sees no student analyses');
@@ -131,7 +133,7 @@ select lives_ok($$update public.practices set title = 'Sutura' where id = (selec
 select throws_ok(
   $$insert into public.reference_values (criterion_id, pipeline_version, n, mean, p10, p90)
     select criterion, 'poc-0.3.0', 1, 0, 0, 0 from ids$$,
-  '42501', null, 'even admins write reference values only through recompute_reference');
+  '42501', null, 'even admins write reference values only through the recompute trigger');
 reset role;
 
 select is((select texts_reviewed from public.criteria where id = (select criterion from ids)), true,

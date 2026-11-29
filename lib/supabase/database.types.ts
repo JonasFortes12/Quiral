@@ -9,10 +9,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      graphql: {
-        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
-        Returns: Json;
-      };
+      graphql: { Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json }; Returns: Json };
     };
     Enums: {
       [_ in never]: never;
@@ -206,6 +203,7 @@ export type Database = {
           expert_id: string;
           id: string;
           metrics: NonNullable<Json>;
+          note: string;
           pipeline_version: string;
           practice_id: string;
           quality: NonNullable<Json>;
@@ -217,6 +215,7 @@ export type Database = {
           expert_id?: string;
           id?: string;
           metrics: NonNullable<Json>;
+          note: string;
           pipeline_version: string;
           practice_id: string;
           quality: NonNullable<Json>;
@@ -227,6 +226,7 @@ export type Database = {
           expert_id?: string;
           id?: string;
           metrics?: NonNullable<Json>;
+          note?: string;
           pipeline_version?: string;
           practice_id?: string;
           quality?: NonNullable<Json>;
@@ -251,32 +251,48 @@ export type Database = {
       };
       practices: {
         Row: {
+          author_id: string;
           created_at: string;
           id: string;
           instructions: string;
           slug: string;
+          status: Database["public"]["Enums"]["practice_status"];
           title: string;
+          author_name: string | null;
         };
-        ComputedFields: never;
+        ComputedFields: "author_name";
         Insert: {
+          author_id?: string;
           created_at?: string;
           id?: string;
           instructions: string;
-          slug: string;
+          slug?: string;
+          status?: Database["public"]["Enums"]["practice_status"];
           title: string;
         };
         Update: {
+          author_id?: string;
           created_at?: string;
           id?: string;
           instructions?: string;
           slug?: string;
+          status?: Database["public"]["Enums"]["practice_status"];
           title?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "practices_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["user_id"];
+          },
+        ];
       };
       profiles: {
         Row: {
           created_at: string;
+          display_name: string | null;
           dominant_hand: Database["public"]["Enums"]["body_side"] | null;
           role: Database["public"]["Enums"]["user_role"];
           user_id: string;
@@ -284,12 +300,14 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          display_name?: string | null;
           dominant_hand?: Database["public"]["Enums"]["body_side"] | null;
           role?: Database["public"]["Enums"]["user_role"];
           user_id: string;
         };
         Update: {
           created_at?: string;
+          display_name?: string | null;
           dominant_hand?: Database["public"]["Enums"]["body_side"] | null;
           role?: Database["public"]["Enums"]["user_role"];
           user_id?: string;
@@ -346,12 +364,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      author_name: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["practices"]["Row"],
+            Database["public"]["Tables"]["practices"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
-      my_role: {
-        Args: Record<PropertyKey, never>;
-        Returns: Database["public"]["Enums"]["user_role"];
-      };
+      my_role: { Args: Record<PropertyKey, never>; Returns: Database["public"]["Enums"]["user_role"] };
       recompute_reference: {
         Args: { p_pipeline_version: string; p_practice_id: string };
         Returns: {
@@ -393,6 +417,7 @@ export type Database = {
       body_side: "left" | "right";
       hand: "dominant" | "non_dominant";
       metric_key: "hand_orientation" | "thumb_index_dist";
+      practice_status: "draft" | "published" | "archived";
       result_status: "low" | "within" | "high";
       user_role: "student" | "preceptor" | "admin";
     };
@@ -408,14 +433,13 @@ type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]) | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
@@ -432,14 +456,12 @@ export type Tables<
     : never;
 
 export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
@@ -455,14 +477,12 @@ export type TablesInsert<
     : never;
 
 export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
@@ -478,14 +498,12 @@ export type TablesUpdate<
     : never;
 
 export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
@@ -494,13 +512,12 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
@@ -516,6 +533,7 @@ export const Constants = {
       body_side: ["left", "right"],
       hand: ["dominant", "non_dominant"],
       metric_key: ["hand_orientation", "thumb_index_dist"],
+      practice_status: ["draft", "published", "archived"],
       result_status: ["low", "within", "high"],
       user_role: ["student", "preceptor", "admin"],
     },

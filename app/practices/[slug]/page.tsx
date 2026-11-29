@@ -24,6 +24,7 @@ async function Criteria({ params }: Pick<PageProps<"/practices/[slug]">, "params
     .from("practices")
     .select("id, title, instructions")
     .eq("slug", slug)
+    .eq("status", "published") // RLS also returns own drafts and used archived practices
     .maybeSingle();
   if (!practice) notFound();
   const { data: criteria } = await supabase
