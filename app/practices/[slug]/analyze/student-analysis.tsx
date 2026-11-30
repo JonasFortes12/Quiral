@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QualityGate } from "@/components/quality-gate";
 import { VideoAnalyzer } from "@/components/video-analyzer";
@@ -24,6 +24,17 @@ export function StudentAnalysis({
   const [analysis, setAnalysis] = useState<AnalysisComputation | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  // Next keeps this route's state when it navigates away (<Activity>, cacheComponents). Reset the
+  // attempt when hidden, or after a successful submit the page comes back stuck on "submitting".
+  useLayoutEffect(
+    () => () => {
+      setAnalysis(null);
+      setSubmitting(false);
+      setFailed(false);
+    },
+    [],
+  );
 
   async function submit(computed: AnalysisComputation) {
     if (submitting) return; // a second tap must not create a second analysis row

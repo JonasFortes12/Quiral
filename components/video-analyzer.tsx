@@ -79,10 +79,16 @@ export function VideoAnalyzer({
   const lastReadingsRef = useRef<LiveReadings | null>(null);
   const [readings, setReadings] = useState<LiveReadings | null>(null);
 
+  // Runs on unmount and when Next hides the route (<Activity>, cacheComponents): state survives
+  // hiding, so drop the released video too, or returning shows a stale "loaded" analyzer.
   useEffect(
     () => () => {
       abortRef.current?.abort();
       loadedRef.current?.release();
+      loadedRef.current = null;
+      lastReadingsRef.current = null;
+      setReadings(null);
+      setState({ kind: "idle" });
     },
     [],
   );
